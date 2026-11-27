@@ -373,6 +373,7 @@ fun FindPhoneScreen() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var info by remember { mutableStateOf("Galaxy klingelt laut, auch auf lautlos") }
+    LaunchedEffect(PhoneLink.toast) { if (PhoneLink.toast.isNotEmpty()) PhoneLink.ringing = false }
     Screen("Handy finden", edge = if (PhoneLink.ringing) "Stopp" else "Klingeln lassen", onEdge = {
         scope.launch {
             val start = !PhoneLink.ringing
@@ -389,7 +390,6 @@ fun FindPhoneScreen() {
         ) {
             Icon(Icons.Filled.PhonelinkRing, contentDescription = null, tint = if (PhoneLink.ringing) OC.OnLav else OC.Lav, modifier = Modifier.size(40.dp))
         }
-        if (PhoneLink.toast.isNotEmpty()) PhoneLink.ringing = false
         Text(PhoneLink.toast.ifEmpty { info }, color = if (PhoneLink.toast.isNotEmpty()) OC.Warn else OC.Dim, fontSize = 10.sp, textAlign = TextAlign.Center)
     }
 }
