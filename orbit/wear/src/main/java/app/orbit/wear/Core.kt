@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import android.os.BatteryManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 import java.time.LocalDate
 
 /** Farben nach dem Pixel-Zifferblatt: Lavendel auf Schwarz, gedeckte Flächen. */
@@ -99,10 +101,20 @@ object Data {
 
 /** Verbindung zur Orbit-App auf dem Galaxy über die Wear-Datenschicht. */
 object PhoneLink {
+    const val OFFLINE = "Galaxy nicht erreichbar. Ist Orbit auf dem Handy installiert?"
     var pct by mutableIntStateOf(-1)
     var charging by mutableStateOf(false)
     var status by mutableStateOf("")
     var ringing by mutableStateOf(false)
+    var ringer by mutableStateOf("normal")
+    var dnd by mutableStateOf(false)
+    var dndAccess by mutableStateOf(true)
+    var torch by mutableStateOf(false)
+    var music by mutableStateOf(false)
+    var school by mutableStateOf(false)
+    var vol by mutableIntStateOf(0)
+    var volMax by mutableIntStateOf(15)
+    var toast by mutableStateOf("")
 
     suspend fun send(ctx: Context, path: String, data: String = ""): Boolean = try {
         val nodes = Wearable.getNodeClient(ctx).connectedNodes.await()
@@ -115,10 +127,18 @@ object PhoneLink {
     }
 
     suspend fun requestBattery(ctx: Context) {
-        status = if (send(ctx, "/orbit/battery/get")) "" else "Galaxy nicht erreichbar. Ist Orbit auf dem Handy installiert?"
+        status = if (send(ctx, "/orbit/battery/get")) "" else OFFLINE
     }
 
-    fun onMessage(ctx: Context, path: String, data: ByteArray) {
+    suspend fun requestState(ctx: Context) {
+        status = if (send(ctx, "/orbit/state/get")) "" else OFFLINE
+    }
+
+    suspend fun cmd(ctx: Context, c: String) {
+        if (!send(ctx, "/orbit/cmd", c)) status = OFFLINE
+    }
+
+    fun onMessage(ctx: Context, path: String, data: ByteArray, source: String) {
         when (path) {
             "/orbit/battery" -> {
                 val p = String(data).split(";")
@@ -126,8 +146,41 @@ object PhoneLink {
                 charging = p.getOrNull(1) == "1"
                 status = ""
             }
+            "/orbit/state" -> runCatching {
+                val j = JSONObject(String(data))
+                pct = j.optInt("bat", -1)
+                charging = j.optBoolean("chg")
+                ringer = j.optString("ringer", "normal")
+                dnd = j.optBoolean("dnd")
+                dndAccess = j.optBoolean("dndAccess", true)
+                torch = j.optBoolean("torch")
+                music = j.optBoolean("music")
+                school = j.optBoolean("school")
+                vol = j.optInt("vol")
+                volMax = j.optInt("volMax", 15)
+                status = ""
+            }
+            "/orbit/toast" -> {
+                toast = String(data)
+                ctx.buzz(60)
+            }
+            "/orbit/watch/get" -> {
+                val bm = ctx.getSystemService(BatteryManager::class.java)
+                val p = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+                val c = if (bm?.isCharging == true) 1 else 0
+                Wearable.getMessageClient(ctx).sendMessage(source, "/orbit/watch/state", "$p;$c".toByteArray())
+            }
             "/orbit/find_watch" -> ctx.buzz(700, 300, 700, 300, 700, 300, 700)
             "/orbit/find_phone/stopped" -> ringing = false
+            "/orbit/cam/info" -> CamLink.onInfo(String(data))
+            "/orbit/cam/shot" -> {
+                if (String(data) == "ok") {
+                    CamLink.shots++
+                    ctx.buzz(40)
+                } else {
+                    CamLink.info = "shotfail"
+                }
+            }
         }
     }
 }

@@ -20,19 +20,44 @@ import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import kotlinx.coroutines.tasks.await
 
-/** Nimmt Anfragen der Uhr an: Akkustand und Handy finden. */
+/** Nimmt Anfragen der Uhr an. */
 class PhoneListener : WearableListenerService() {
+    private fun reply(event: MessageEvent, path: String, data: String) {
+        Wearable.getMessageClient(this).sendMessage(event.sourceNodeId, path, data.toByteArray())
+    }
+
     override fun onMessageReceived(event: MessageEvent) {
+        val data = String(event.data)
         when (event.path) {
             "/orbit/battery/get" -> {
                 val bm = getSystemService(BatteryManager::class.java)
                 val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
-                val charging = bm?.isCharging == true
-                Wearable.getMessageClient(this)
-                    .sendMessage(event.sourceNodeId, "/orbit/battery", "$pct;${if (charging) 1 else 0}".toByteArray())
+                reply(event, "/orbit/battery", "$pct;${if (bm?.isCharging == true) 1 else 0}")
             }
-            "/orbit/find_phone" -> {
-                if (String(event.data) == "stop") Ringer.stop(this) else Ringer.start(this)
+            "/orbit/state/get" -> reply(event, "/orbit/state", PhoneControl.stateJson(this))
+            "/orbit/cmd" -> {
+                PhoneControl.apply(this, data)?.let { reply(event, "/orbit/toast", it) }
+                reply(event, "/orbit/state", PhoneControl.stateJson(this))
+            }
+            "/orbit/find_phone" -> when {
+                data == "stop" -> Ringer.stop(this)
+                School.isOn(this) -> reply(event, "/orbit/toast", "Schulmodus aktiv: Handy klingelt nicht.")
+                else -> {
+                    Ringer.start(this)
+                    Feed.add(this, "Handy klingelt · Uhr")
+                }
+            }
+            "/orbit/cam/open" -> {
+                CamBus.watchNode = event.sourceNodeId
+                val h = CamBus.handler
+                if (h != null) h("hello")
+                else if (!openCameraForWatch(this)) reply(event, "/orbit/cam/info", "needtap")
+            }
+            "/orbit/cam/cmd" -> CamBus.handler?.invoke(data)
+            "/orbit/watch/state" -> {
+                val p = data.split(";")
+                WatchInfo.pct = p.getOrNull(0)?.toIntOrNull() ?: -1
+                WatchInfo.charging = p.getOrNull(1) == "1"
             }
         }
     }

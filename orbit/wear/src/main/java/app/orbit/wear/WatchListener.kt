@@ -5,6 +5,6 @@ import com.google.android.gms.wearable.WearableListenerService
 
 class WatchListener : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) {
-        PhoneLink.onMessage(this, event.path, event.data)
+        PhoneLink.onMessage(this, event.path, event.data, event.sourceNodeId)
     }
 }

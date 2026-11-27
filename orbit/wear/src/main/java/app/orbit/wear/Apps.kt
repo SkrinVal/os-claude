@@ -3,6 +3,10 @@ package app.orbit.wear
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Functions
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.PhonelinkRing
@@ -16,7 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.wear.compose.foundation.lazy.items
 
-data class Feature(val route: String, val name: String, val icon: ImageVector, val phone: Boolean = false)
+data class Feature(val route: String, val name: String, val icon: ImageVector, val phone: Boolean = false, val school: Boolean = false)
 
 val FEATURES = listOf(
     Feature("stopwatch", "Stoppuhr", Icons.Filled.Timer),
@@ -28,8 +32,12 @@ val FEATURES = listOf(
     Feature("decide", "Entscheider", Icons.Filled.Casino),
     Feature("world", "Weltzeit", Icons.Filled.Public),
     Feature("light", "Uhr-Licht", Icons.Filled.FlashlightOn),
+    Feature("camera", "Kamera", Icons.Filled.PhotoCamera, phone = true),
+    Feature("control", "Galaxy steuern", Icons.Filled.Tune, phone = true),
     Feature("battery", "Handy-Akku", Icons.Filled.BatteryFull, phone = true),
     Feature("findphone", "Handy finden", Icons.Filled.PhonelinkRing, phone = true),
+    Feature("calc", "Rechner", Icons.Filled.Calculate, school = true),
+    Feature("formulas", "Formeln", Icons.Filled.Functions, school = true),
 )
 
 fun subFor(route: String): String = when (route) {
@@ -43,6 +51,10 @@ fun subFor(route: String): String = when (route) {
     "world" -> "6 Städte"
     "light" -> "Weiß oder Rot"
     "battery" -> if (PhoneLink.pct < 0) "Galaxy" else "${PhoneLink.pct} %"
+    "camera" -> "Vorschau, Zoom, Auslösen"
+    "control" -> if (PhoneLink.school) "Schulmodus an" else "Licht, Ruhe, Musik"
+    "calc" -> "wissenschaftlich"
+    "formulas" -> "Mathe, Physik, Chemie"
     "findphone" -> if (PhoneLink.ringing) "klingelt" else "klingeln lassen"
     else -> ""
 }
@@ -50,9 +62,11 @@ fun subFor(route: String): String = when (route) {
 @Composable
 fun Apps(open: (String) -> Unit) {
     ListScreen("Orbit") {
-        item { SectionLabel("Am Handgelenk") }
-        items(FEATURES.filter { !it.phone }) { f -> AppChip(f.name, subFor(f.route), f.icon) { open(f.route) } }
         item { SectionLabel("Mit dem Galaxy") }
         items(FEATURES.filter { it.phone }) { f -> AppChip(f.name, subFor(f.route), f.icon) { open(f.route) } }
+        item { SectionLabel("Schule") }
+        items(FEATURES.filter { it.school }) { f -> AppChip(f.name, subFor(f.route), f.icon) { open(f.route) } }
+        item { SectionLabel("Am Handgelenk") }
+        items(FEATURES.filter { !it.phone && !it.school }) { f -> AppChip(f.name, subFor(f.route), f.icon) { open(f.route) } }
     }
 }

@@ -35,5 +35,9 @@ fun OrbitApp() {
         composable("light") { LightScreen() }
         composable("battery") { BatteryScreen() }
         composable("findphone") { FindPhoneScreen() }
+        composable("camera") { CameraScreen() }
+        composable("control") { ControlScreen() }
+        composable("calc") { CalcScreen() }
+        composable("formulas") { FormulasScreen() }
     }
 }
