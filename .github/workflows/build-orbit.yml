@@ -1,0 +1,47 @@
+name: Orbit Uhr- und Handy-App
+
+# Baut beide Apps (Pixel Watch und Galaxy) bei jeder Änderung in orbit/.
+# Ergebnis: Download "orbit-apks" am fertigen Lauf mit orbit-uhr.apk und orbit-handy.apk.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "orbit/**"
+      - ".github/workflows/build-orbit.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: orbit
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Gradle-Wrapper ausführbar machen
+        run: chmod +x gradlew
+
+      # Beide APKs im selben Lauf bauen: gleicher Debug-Schlüssel, sonst finden sich Uhr und Handy nicht.
+      - name: APKs bauen
+        run: ./gradlew :wear:assembleDebug :mobile:assembleDebug --no-daemon --stacktrace
+
+      - name: APKs umbenennen
+        run: |
+          mkdir -p out
+          cp wear/build/outputs/apk/debug/wear-debug.apk out/orbit-uhr.apk
+          cp mobile/build/outputs/apk/debug/mobile-debug.apk out/orbit-handy.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbit-apks
+          path: orbit/out/*.apk
+          if-no-files-found: error

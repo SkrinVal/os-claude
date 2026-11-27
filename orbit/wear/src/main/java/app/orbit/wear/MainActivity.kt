@@ -1,0 +1,39 @@
+package app.orbit.wear
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.navigation.SwipeDismissableNavHost
+import androidx.wear.compose.navigation.composable
+import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import androidx.compose.runtime.Composable
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Data.load(this)
+        setContent { MaterialTheme { OrbitApp() } }
+    }
+}
+
+@Composable
+fun OrbitApp() {
+    val nav = rememberSwipeDismissableNavController()
+    val open: (String) -> Unit = { nav.navigate(it) }
+    SwipeDismissableNavHost(navController = nav, startDestination = "home") {
+        composable("home") { Home(open) }
+        composable("apps") { Apps(open) }
+        composable("stopwatch") { StopwatchScreen() }
+        composable("focus") { FocusScreen() }
+        composable("breathe") { BreatheScreen() }
+        composable("water") { WaterScreen() }
+        composable("habits") { HabitsScreen() }
+        composable("counter") { CounterScreen() }
+        composable("decide") { DecideScreen() }
+        composable("world") { WorldScreen() }
+        composable("light") { LightScreen() }
+        composable("battery") { BatteryScreen() }
+        composable("findphone") { FindPhoneScreen() }
+    }
+}

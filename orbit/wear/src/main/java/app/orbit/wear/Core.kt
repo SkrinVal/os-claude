@@ -1,0 +1,133 @@
+package app.orbit.wear
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.tasks.await
+import java.time.LocalDate
+
+/** Farben nach dem Pixel-Zifferblatt: Lavendel auf Schwarz, gedeckte Flächen. */
+object OC {
+    val Lav = Color(0xFFD3C8FF)
+    val LavDeep = Color(0xFFB4A3FF)
+    val OnLav = Color(0xFF1E1734)
+    val Pill = Color(0xFF3A3550)
+    val Bubble = Color(0xFF26222F)
+    val Track = Color(0xFF2E2A3C)
+    val Glow = Color(0x553A3360)
+    val Dim = Color(0xFFADA6C2)
+    val Ok = Color(0xFFA8E6C1)
+    val Warn = Color(0xFFFFC98A)
+    val Crit = Color(0xFFFFA6A0)
+}
+
+fun Context.buzz(vararg pattern: Long) {
+    val v: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
+        getSystemService(VibratorManager::class.java)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        getSystemService(Vibrator::class.java)
+    }
+    if (v == null || pattern.isEmpty()) return
+    val effect = if (pattern.size == 1) {
+        VibrationEffect.createOneShot(pattern[0], VibrationEffect.DEFAULT_AMPLITUDE)
+    } else {
+        VibrationEffect.createWaveform(longArrayOf(0L, *pattern), -1)
+    }
+    v.vibrate(effect)
+}
+
+fun Context.findActivity(): Activity? {
+    var c: Context? = this
+    while (c is ContextWrapper) {
+        if (c is Activity) return c
+        c = c.baseContext
+    }
+    return null
+}
+
+/** Tageswerte, die auf der Uhr gespeichert bleiben. Um Mitternacht beginnt ein neuer Tag. */
+object Data {
+    private var prefs: SharedPreferences? = null
+    val HABITS = listOf("Lesen", "Sport", "Vitamine", "Spaziergang")
+
+    var water by mutableIntStateOf(0)
+    var waterGoal by mutableIntStateOf(8)
+    var focusDone by mutableIntStateOf(0)
+    var breaths by mutableIntStateOf(0)
+    var counter by mutableIntStateOf(0)
+    val habits = mutableStateListOf(false, false, false, false)
+
+    private fun today() = LocalDate.now().toString()
+
+    fun load(ctx: Context) {
+        val p = ctx.getSharedPreferences("orbit", Context.MODE_PRIVATE)
+        prefs = p
+        val same = p.getString("day", "") == today()
+        water = if (same) p.getInt("water", 0) else 0
+        focusDone = if (same) p.getInt("focus", 0) else 0
+        breaths = if (same) p.getInt("breaths", 0) else 0
+        waterGoal = p.getInt("goal", 8)
+        counter = p.getInt("counter", 0)
+        HABITS.indices.forEach { habits[it] = same && p.getBoolean("h$it", false) }
+    }
+
+    fun save() {
+        val e = prefs?.edit() ?: return
+        e.putString("day", today())
+        e.putInt("water", water)
+        e.putInt("focus", focusDone)
+        e.putInt("breaths", breaths)
+        e.putInt("goal", waterGoal)
+        e.putInt("counter", counter)
+        HABITS.indices.forEach { e.putBoolean("h$it", habits[it]) }
+        e.apply()
+    }
+}
+
+/** Verbindung zur Orbit-App auf dem Galaxy über die Wear-Datenschicht. */
+object PhoneLink {
+    var pct by mutableIntStateOf(-1)
+    var charging by mutableStateOf(false)
+    var status by mutableStateOf("")
+    var ringing by mutableStateOf(false)
+
+    suspend fun send(ctx: Context, path: String, data: String = ""): Boolean = try {
+        val nodes = Wearable.getNodeClient(ctx).connectedNodes.await()
+        for (n in nodes) {
+            Wearable.getMessageClient(ctx).sendMessage(n.id, path, data.toByteArray()).await()
+        }
+        nodes.isNotEmpty()
+    } catch (e: Exception) {
+        false
+    }
+
+    suspend fun requestBattery(ctx: Context) {
+        status = if (send(ctx, "/orbit/battery/get")) "" else "Galaxy nicht erreichbar. Ist Orbit auf dem Handy installiert?"
+    }
+
+    fun onMessage(ctx: Context, path: String, data: ByteArray) {
+        when (path) {
+            "/orbit/battery" -> {
+                val p = String(data).split(";")
+                pct = p.getOrNull(0)?.toIntOrNull() ?: -1
+                charging = p.getOrNull(1) == "1"
+                status = ""
+            }
+            "/orbit/find_watch" -> ctx.buzz(700, 300, 700, 300, 700, 300, 700)
+            "/orbit/find_phone/stopped" -> ringing = false
+        }
+    }
+}
