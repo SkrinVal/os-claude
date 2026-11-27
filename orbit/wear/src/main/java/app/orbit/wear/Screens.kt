@@ -376,6 +376,7 @@ fun FindPhoneScreen() {
     Screen("Handy finden", edge = if (PhoneLink.ringing) "Stopp" else "Klingeln lassen", onEdge = {
         scope.launch {
             val start = !PhoneLink.ringing
+            PhoneLink.toast = ""
             val ok = PhoneLink.send(ctx, "/orbit/find_phone", if (start) "start" else "stop")
             if (ok) { PhoneLink.ringing = start; info = if (start) "Galaxy klingelt" else "Beendet" }
             else info = "Galaxy nicht erreichbar"
@@ -388,6 +389,7 @@ fun FindPhoneScreen() {
         ) {
             Icon(Icons.Filled.PhonelinkRing, contentDescription = null, tint = if (PhoneLink.ringing) OC.OnLav else OC.Lav, modifier = Modifier.size(40.dp))
         }
-        Text(info, color = OC.Dim, fontSize = 10.sp, textAlign = TextAlign.Center)
+        if (PhoneLink.toast.isNotEmpty()) PhoneLink.ringing = false
+        Text(PhoneLink.toast.ifEmpty { info }, color = if (PhoneLink.toast.isNotEmpty()) OC.Warn else OC.Dim, fontSize = 10.sp, textAlign = TextAlign.Center)
     }
 }
