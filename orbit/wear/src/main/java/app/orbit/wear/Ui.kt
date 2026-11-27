@@ -46,8 +46,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.CurvedLayout
-import androidx.wear.compose.foundation.CurvedTextStyle
-import androidx.wear.compose.foundation.curvedText
+
+import androidx.wear.compose.material3.curvedText
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -79,7 +79,7 @@ fun rememberNow(): LocalTime {
 fun CurvedTime() {
     val t = rememberNow()
     CurvedLayout(modifier = Modifier.fillMaxSize().padding(top = 3.dp), anchor = 270f) {
-        curvedText(text = t.format(HHMM), style = CurvedTextStyle(fontSize = 13.sp, color = Color.White))
+        curvedText(text = t.format(HHMM))
     }
 }
 
