@@ -1,6 +1,25 @@
 package app.orbit.wear
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -17,14 +36,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AddCircle
@@ -76,21 +92,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 val CATS = listOf("Galaxy & PC", "Schule & Rechnen", "Lernen", "Am Handgelenk", "Messen & Sport", "Latein")
@@ -282,18 +294,24 @@ private class Slot(val f: Feature?, val label: String?, val x: Float, val y: Flo
 
 /**
  * Symbole in Wabenreihen (3 und 4 abwechselnd), nach Kategorie gruppiert.
- * Zum Rand hin werden sie kleiner und rücken zur Mitte, wie beim Launcher der Pixel Watch.
+ * Alles in einem einzigen Zeichenvorgang: Scrollen zeichnet nur neu, ohne Neuaufbau.
+ * Zum Rand hin werden die Symbole kleiner und rücken zur Mitte, wie beim Launcher der Pixel Watch.
  */
 @Composable
 private fun HoneyGrid(open: (String) -> Unit) {
-    val scroll = rememberScrollState()
     val fr = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
-    val density = LocalDensity.current
-    BoxWithConstraints(
-        Modifier.fillMaxSize()
-            .rotaryScrollable(RotaryScrollableDefaults.behavior(scroll), fr),
-    ) {
+    val painters = FEATURES.map { rememberVectorPainter(it.icon) }
+    val micPainter = rememberVectorPainter(Icons.Filled.Mic)
+    val measurer = rememberTextMeasurer()
+    val catStyle = TextStyle(color = OC.Dim, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+    val searchStyle = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    val catLayouts = remember { CATS.map { measurer.measure(it.uppercase(), catStyle) } }
+    val searchLayout = remember { measurer.measure("Suchen", searchStyle) }
+    val iconTint = remember { ColorFilter.tint(Color(0xFF15121F)) }
+    val lightCols = remember { FEATURES.map { lerp(it.col, Color.White, 0.45f) } }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
         val icon = w * 0.2f
@@ -302,7 +320,7 @@ private fun HoneyGrid(open: (String) -> Unit) {
         val slots = remember(w, h) {
             val list = mutableListOf<Slot>()
             var y = h * 0.16f
-            list += Slot(null, "search", w * 0.25f, y, w * 0.5f, icon * 0.75f)
+            list += Slot(null, "search", w * 0.28f, y, w * 0.44f, icon * 0.62f)
             y += icon * 1.0f
             CATS.forEachIndexed { ci, cat ->
                 list += Slot(null, cat, w * 0.1f, y, w * 0.8f, icon * 0.4f)
@@ -313,10 +331,9 @@ private fun HoneyGrid(open: (String) -> Unit) {
                 while (i < fs.size) {
                     val n = if (row % 2 == 0) 3 else 4
                     val take = minOf(n, fs.size - i)
-                    val cx = w / 2f
                     for (k in 0 until take) {
                         val off = (k - (take - 1) / 2f) * step
-                        list += Slot(fs[i + k], null, cx + off - icon / 2f, y, icon, icon)
+                        list += Slot(fs[i + k], null, w / 2f + off - icon / 2f, y, icon, icon)
                     }
                     i += take
                     row++
@@ -324,37 +341,93 @@ private fun HoneyGrid(open: (String) -> Unit) {
                 }
                 y += icon * 0.25f
             }
-            list += Slot(null, "end", 0f, y + h * 0.45f, 1f, 1f)
+            list += Slot(null, "end", 0f, y + h * 0.1f, 1f, 1f)
             list
         }
-        val total = slots.last().y
-        Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
-            Box(Modifier.fillMaxWidth().height(with(density) { total.toDp() })) {
-                slots.forEach { s ->
-                    if (s.label == "end") return@forEach
-                    val m = Modifier
-                        .offset { IntOffset(s.x.roundToInt(), s.y.roundToInt()) }
-                        .size(with(density) { s.w.toDp() }, with(density) { s.h.toDp() })
-                        .graphicsLayer {
-                            val cy = s.y + s.h / 2f - scroll.value
-                            val dy = (cy - h / 2f) / (h / 2f)
-                            val dx = (s.x + s.w / 2f - w / 2f) / (w / 2f)
-                            val r = sqrt(dx * dx * 0.55f + dy * dy)
-                            val sc = if (r < 0.6f) 1f else (1f - (r - 0.6f) / 0.48f).coerceIn(0f, 1f)
-                            scaleX = sc
-                            scaleY = sc
-                            alpha = (sc * 1.4f).coerceIn(0f, 1f)
-                            translationX = -(s.x + s.w / 2f - w / 2f) * (1f - sc) * 0.3f
-                            translationY = -(cy - h / 2f) * (1f - sc) * 0.35f
+        val maxScroll = (slots.last().y - h * 0.55f).coerceAtLeast(0f)
+        var off by remember { mutableFloatStateOf(0f) }
+        val state = rememberScrollableState { delta ->
+            val old = off
+            off = (off - delta).coerceIn(0f, maxScroll)
+            old - off
+        }
+        val featIndex = remember { FEATURES.withIndex().associate { it.value.route to it.index } }
+
+        /** Lage und Größe nach dem Fischauge. */
+        fun place(s: Slot, o: Float): FloatArray {
+            val cy = s.y + s.h / 2f - o
+            val cx = s.x + s.w / 2f
+            val dy = (cy - h / 2f) / (h / 2f)
+            val dx = (cx - w / 2f) / (w / 2f)
+            val r = sqrt(dx * dx * 0.55f + dy * dy)
+            val sc = if (r < 0.6f) 1f else (1f - (r - 0.6f) / 0.48f).coerceIn(0f, 1f)
+            val px = cx - (cx - w / 2f) * (1f - sc) * 0.3f
+            val py = cy - (cy - h / 2f) * (1f - sc) * 0.35f
+            return floatArrayOf(px, py, sc)
+        }
+
+        Canvas(
+            Modifier.fillMaxSize()
+                .scrollable(state, Orientation.Vertical)
+                .rotaryScrollable(RotaryScrollableDefaults.behavior(state), fr)
+                .pointerInput(slots) {
+                    detectTapGestures { p ->
+                        for (s in slots) {
+                            if (s.label == "end" || (s.f == null && s.label != "search")) continue
+                            val (px, py, sc) = place(s, off)
+                            if (sc < 0.35f) continue
+                            val hw = s.w / 2f * sc
+                            val hh = s.h / 2f * sc
+                            if (p.x in px - hw..px + hw && p.y in py - hh..py + hh) {
+                                open(s.f?.route ?: "voice")
+                                return@detectTapGestures
+                            }
                         }
-                    when {
-                        s.f != null -> AppBubble(s.f, m.clickable { open(s.f.route) })
-                        s.label == "search" -> Box(m, contentAlignment = Alignment.Center) { SearchPill { open("voice") } }
-                        else -> Box(m, contentAlignment = Alignment.Center) {
-                            Text(
-                                s.label!!.uppercase(), color = OC.Dim, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 1.sp, textAlign = TextAlign.Center, maxLines = 1,
-                            )
+                    }
+                },
+        ) {
+            val o = off
+            for (s in slots) {
+                if (s.label == "end") continue
+                if (s.y - o > h + icon || s.y + s.h - o < -icon) continue
+                val (px, py, sc) = place(s, o)
+                if (sc <= 0.02f) continue
+                val a = (sc * 1.4f).coerceIn(0f, 1f)
+                val f = s.f
+                when {
+                    f != null -> {
+                        val fi = featIndex.getValue(f.route)
+                        val r = s.w / 2f * sc
+                        drawCircle(f.col, r, Offset(px, py), alpha = a)
+                        drawCircle(lightCols[fi], r * 0.78f, Offset(px - r * 0.18f, py - r * 0.2f), alpha = a * 0.55f)
+                        drawCircle(f.col, r * 0.62f, Offset(px + r * 0.05f, py + r * 0.06f), alpha = a * 0.6f)
+                        val isz = r
+                        translate(px - isz / 2f, py - isz / 2f) {
+                            with(painters[fi]) { draw(Size(isz, isz), alpha = a, colorFilter = iconTint) }
+                        }
+                    }
+                    s.label == "search" -> {
+                        val ww = s.w * sc
+                        val hh = s.h * sc
+                        drawRoundRect(Color(0xFF1C1A24), Offset(px - ww / 2f, py - hh / 2f), Size(ww, hh), CornerRadius(hh / 2f), alpha = a)
+                        drawRoundRect(
+                            Brush.horizontalGradient(GEM, px - ww / 2f, px + ww / 2f),
+                            Offset(px - ww / 2f, py - hh / 2f), Size(ww, hh), CornerRadius(hh / 2f), alpha = a, style = Stroke(3f),
+                        )
+                        val isz = hh * 0.5f
+                        val tw = searchLayout.size.width * sc
+                        val startX = px - (isz + 8f + tw) / 2f
+                        translate(startX, py - isz / 2f) {
+                            with(micPainter) { draw(Size(isz, isz), alpha = a, colorFilter = ColorFilter.tint(GEM[0])) }
+                        }
+                        scale(sc, Offset(startX + isz + 8f, py)) {
+                            drawText(searchLayout, topLeft = Offset(startX + isz + 8f, py - searchLayout.size.height / 2f), alpha = a)
+                        }
+                    }
+                    else -> {
+                        val tl = catLayouts[CATS.indexOf(s.label)]
+                        scale(sc, Offset(px, py)) {
+                            drawText(tl, topLeft = Offset(px - tl.size.width / 2f, py - tl.size.height / 2f), alpha = a)
                         }
                     }
                 }
@@ -364,4 +437,3 @@ private fun HoneyGrid(open: (String) -> Unit) {
         CurvedTime()
     }
 }
-
