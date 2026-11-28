@@ -104,9 +104,14 @@ fun CameraScreen() {
         val window = ctx.findActivity()?.window
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val mc = Wearable.getMessageClient(ctx)
+        val decoder = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
         val l = MessageClient.OnMessageReceivedListener { ev ->
             if (ev.path == "/cam/frame") {
-                BitmapFactory.decodeByteArray(ev.data, 0, ev.data.size)?.let { CamLink.frame = it.asImageBitmap() }
+                val bytes = ev.data
+                decoder.execute {
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { b -> val img = b.asImageBitmap(); main.post { CamLink.frame = img } }
+                }
             }
         }
         mc.addListener(l)
@@ -115,6 +120,7 @@ fun CameraScreen() {
         val app = ctx.applicationContext
         onDispose {
             mc.removeListener(l)
+            decoder.shutdown()
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             CoroutineScope(Dispatchers.IO).launch { PhoneLink.send(app, "/orbit/cam/cmd", "close") }
         }

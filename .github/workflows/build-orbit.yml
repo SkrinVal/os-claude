@@ -32,18 +32,31 @@ jobs:
       - name: Gradle-Wrapper ausführbar machen
         run: chmod +x gradlew
 
-      # Beide APKs im selben Lauf bauen: gleicher Debug-Schlüssel, sonst finden sich Uhr und Handy nicht.
+      # Fester Schlüssel aus dem Geheimnis ORBIT_KEYSTORE (Base64). Ohne ihn: Debug-Schlüssel dieses Laufs.
+      - name: Schlüssel bereitstellen
+        env:
+          KS: ${{ secrets.ORBIT_KEYSTORE }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/orbit.jks"
+            echo "ORBIT_KEYSTORE_FILE=$RUNNER_TEMP/orbit.jks" >> "$GITHUB_ENV"
+            echo "Fester Schlüssel aktiv"
+          else
+            echo "Kein ORBIT_KEYSTORE gesetzt: Debug-Schlüssel"
+          fi
+
+      # Optimierter Release-Build: deutlich flüssiger als Debug.
       - name: APKs bauen
-        run: ./gradlew :wear:assembleDebug :mobile:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew :wear:assembleRelease :mobile:assembleRelease --no-daemon --stacktrace
 
       - name: APKs umbenennen
         run: |
           mkdir -p out
-          cp wear/build/outputs/apk/debug/wear-debug.apk out/orbit-uhr.apk
-          cp mobile/build/outputs/apk/debug/mobile-debug.apk out/orbit-handy.apk
+          cp wear/build/outputs/apk/release/wear-release.apk out/orbit-uhr.apk
+          cp mobile/build/outputs/apk/release/mobile-release.apk out/orbit-handy.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: orbit-apks
-          path: orbit/out/*.apk
+          path: orbit/out/*
           if-no-files-found: error

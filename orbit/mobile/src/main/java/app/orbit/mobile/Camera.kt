@@ -110,7 +110,7 @@ class CameraActivity : ComponentActivity() {
     @Volatile private var zoom = 1f
     @Volatile private var cx = 0.5f
     @Volatile private var cy = 0.5f
-    @Volatile private var sending = false
+    @Volatile private var inFlight = 0
     @Volatile private var lastSend = 0L
     @Volatile private var lastPing = 0L
 
@@ -214,25 +214,25 @@ class CameraActivity : ComponentActivity() {
         return intArrayOf(x, y)
     }
 
-    /** Vorschaubild für die Uhr: quadratisch, 320 px, Ausschnitt nach Zoom und Verschiebung. */
+    /** Vorschaubild für die Uhr: quadratisch, 240 px, Ausschnitt nach Zoom und Verschiebung. */
     private fun frame(img: ImageProxy) {
         try {
             val node = CamBus.watchNode ?: return
             val now = SystemClock.elapsedRealtime()
-            if (sending || now - lastSend < 100) return
+            if (inFlight >= 2 || now - lastSend < 66) return
             val up = upright(img.toBitmap(), img.imageInfo.rotationDegrees, front)
             val side = (minOf(up.width, up.height) / zoom).toInt().coerceAtLeast(16)
             val r = region(up.width, up.height, side, side, false)
             val crop = Bitmap.createBitmap(up, r[0], r[1], side, side)
-            val out = Bitmap.createScaledBitmap(crop, 320, 320, true)
+            val out = Bitmap.createScaledBitmap(crop, 240, 240, true)
             val bos = ByteArrayOutputStream()
-            out.compress(Bitmap.CompressFormat.JPEG, 62, bos)
-            sending = true
+            out.compress(Bitmap.CompressFormat.JPEG, 55, bos)
+            inFlight++
             lastSend = now
             Wearable.getMessageClient(this).sendMessage(node, "/cam/frame", bos.toByteArray())
-                .addOnCompleteListener { sending = false }
+                .addOnCompleteListener { inFlight = (inFlight - 1).coerceAtLeast(0) }
         } catch (e: Exception) {
-            sending = false
+            inFlight = 0
         } finally {
             img.close()
         }

@@ -15,8 +15,25 @@ android {
         versionCode = 3
         versionName = "0.3"
     }
+    // Fester Schlüssel aus dem GitHub-Geheimnis ORBIT_KEYSTORE, damit Updates ohne Neuinstallation gehen.
+    val ks = System.getenv("ORBIT_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (ks != null) {
+            create("orbit") {
+                storeFile = ks
+                storePassword = "orbit-signing"
+                keyAlias = "orbit"
+                keyPassword = "orbit-signing"
+            }
+        }
+    }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = if (ks != null) signingConfigs.getByName("orbit") else signingConfigs.getByName("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
