@@ -30,6 +30,15 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.TableRows
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Explore
@@ -84,7 +93,7 @@ import androidx.wear.compose.material3.Text
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-val CATS = listOf("Galaxy & PC", "Schule & Rechnen", "Lernen", "Am Handgelenk", "Messen & Sport")
+val CATS = listOf("Galaxy & PC", "Schule & Rechnen", "Lernen", "Am Handgelenk", "Messen & Sport", "Latein")
 
 data class Feature(
     val route: String,
@@ -102,12 +111,22 @@ val FEATURES = listOf(
     Feature("findphone", "Handy finden", Icons.Filled.PhonelinkRing, 0, Color(0xFFFFC069), "suchen klingeln verloren"),
     Feature("mirror", "Handy-Bildschirm", Icons.Filled.Smartphone, 0, Color(0xFF9FC2E8), "bildschirm spiegeln handy bedienen fernsteuern display"),
     Feature("pc", "PC-Steuerung", Icons.Filled.Computer, 0, Color(0xFFB5C4E8), "pc computer maus touchpad tastatur folien präsentation herunterfahren"),
+    Feature("plan", "Stundenplan", Icons.Filled.CalendarMonth, 1, Color(0xFFFFD98A), "stundenplan webuntis untis schule stunde entfall vertretung raum"),
     Feature("calc", "Rechner", Icons.Filled.Calculate, 1, Color(0xFF9FC2E8), "rechnen taschenrechner sinus wurzel"),
     Feature("formulas", "Formeln", Icons.Filled.Functions, 1, Color(0xFFC8BFFF), "formel formelsammlung mathe physik chemie"),
+    Feature("units", "Einheiten", Icons.Filled.SwapHoriz, 1, Color(0xFF8FE3D0), "einheiten umrechnen länge masse temperatur"),
+    Feature("molar", "Molmasse", Icons.Filled.Science, 1, Color(0xFFC7E67A), "molmasse chemie formel g/mol"),
+    Feature("pse", "Periodensystem", Icons.Filled.GridOn, 1, Color(0xFFFF9B8A), "periodensystem elemente chemie atommasse"),
     Feature("talk", "Referat-Timer", Icons.Filled.RecordVoiceOver, 1, Color(0xFFFFB38A), "vortrag präsentation redezeit referat"),
     Feature("teams", "Gruppen auslosen", Icons.Filled.Groups, 1, Color(0xFF8FE3D0), "gruppen zufall klasse auslosen"),
     Feature("mathq", "Kopfrechnen", Icons.Filled.Quiz, 2, Color(0xFFFFD27A), "quiz rechnen üben kopfrechnen"),
     Feature("capitals", "Hauptstädte", Icons.Filled.Flag, 2, Color(0xFF7FC8FF), "quiz länder erdkunde hauptstadt"),
+    Feature("lconj", "Konjugation", Icons.Filled.Translate, 5, Color(0xFFFFB38A), "latein konjugation verb zeit"),
+    Feature("ldecl", "Deklination", Icons.Filled.TableRows, 5, Color(0xFFFFD98A), "latein deklination nomen fall"),
+    Feature("lpron", "Pronomen", Icons.Filled.Person, 5, Color(0xFFA8C7FF), "latein pronomen is hic ille qui"),
+    Feature("lgram", "Latein-Grammatik", Icons.Filled.MenuBook, 5, Color(0xFFC8BFFF), "latein grammatik aci partizip ablativ"),
+    Feature("lstamm", "Stammformen-Quiz", Icons.Filled.Quiz, 5, Color(0xFF8EE3C8), "latein stammformen perfekt ppp quiz"),
+    Feature("lvok", "Latein-Vokabeln", Icons.Filled.Style, 5, Color(0xFFFFA8D9), "latein vokabeln karteikarten wortschatz"),
     Feature("stopwatch", "Stoppuhr", Icons.Filled.Timer, 3, Color(0xFF9FD8FF), "zeit runden stoppen"),
     Feature("timer", "Timer", Icons.Filled.HourglassBottom, 3, Color(0xFFFFB38A), "countdown küche wecker minuten"),
     Feature("focus", "Fokus", Icons.Filled.SelfImprovement, 3, Color(0xFFFF8F7A), "pomodoro lernen konzentration"),
@@ -151,6 +170,16 @@ fun subFor(route: String): String = when (route) {
     "compass" -> "Himmelsrichtung"
     "pc" -> "Touchpad, Tastatur, Folien"
     "mirror" -> "Sehen und antippen"
+    "plan" -> "WebUntis mit Entfall und Vertretung"
+    "units" -> "Länge, Masse, Temperatur …"
+    "molar" -> "Summenformel in g/mol"
+    "pse" -> "Elemente mit Atommasse"
+    "lconj" -> "Alle Zeiten, Aktiv, Konjunktiv, Passiv"
+    "ldecl" -> "a-, o-, 3., u-, e-Deklination"
+    "lpron" -> "is, hic, ille, qui"
+    "lgram" -> "AcI, Partizipien, Konjunktiv …"
+    "lstamm" -> "Perfekt und PPP"
+    "lvok" -> "Grundwortschatz als Karten"
     "level" -> "Neigung in Grad"
     "noise" -> "ungefähre Lautstärke"
     "metro" -> "Takt per Vibration"

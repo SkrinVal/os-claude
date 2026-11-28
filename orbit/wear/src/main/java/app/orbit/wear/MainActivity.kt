@@ -43,6 +43,16 @@ fun OrbitApp() {
         composable("pc") { PcScreen(open) }
         composable("pcmore") { PcMoreScreen() }
         composable("mirror") { MirrorScreen() }
+        composable("plan") { TimetableScreen() }
+        composable("units") { UnitsScreen() }
+        composable("molar") { MolarScreen() }
+        composable("pse") { PseScreen() }
+        composable("lconj") { LatinConjScreen() }
+        composable("ldecl") { LatinDeclScreen() }
+        composable("lpron") { LatinPronScreen() }
+        composable("lgram") { LatinGramScreen() }
+        composable("lstamm") { StammQuizScreen() }
+        composable("lvok") { LatinVocabScreen() }
         composable("timer") { TimerScreen() }
         composable("talk") { TalkScreen() }
         composable("teams") { TeamsScreen() }

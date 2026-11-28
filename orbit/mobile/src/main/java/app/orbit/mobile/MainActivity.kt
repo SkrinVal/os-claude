@@ -48,6 +48,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.DoNotDisturbOn
@@ -130,12 +131,34 @@ class MainActivity : ComponentActivity() {
         Feed.load(this)
         PcLink.load(this)
         SchoolPlan.reschedule(this)
+        Untis.load(this)
+        handleLink(intent)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Lav, onPrimary = Ink, background = Bg, surface = Bg)) {
                 OrbitHome()
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleLink(intent)
+    }
+
+    /** QR-Link aus WebUntis: Zugang speichern und Plan laden. */
+    private fun handleLink(i: Intent?) {
+        val d = i?.data ?: return
+        if (d.scheme != "untis") return
+        if (Untis.fromLink(this, d.toString())) {
+            android.widget.Toast.makeText(this, "WebUntis eingerichtet. Stundenplan wird geladen.", android.widget.Toast.LENGTH_LONG).show()
+            OpenSheet.name = "untis"
+            Thread { Untis.fetch(this) }.start()
+        }
+    }
+}
+
+object OpenSheet {
+    var name by mutableStateOf<String?>(null)
 }
 
 private fun granted(ctx: Context, p: String) = ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
@@ -279,6 +302,9 @@ fun OrbitHome() {
     var st by remember { mutableStateOf(PhoneControl.snapshot(ctx)) }
     var now by remember { mutableStateOf(LocalTime.now()) }
     var sheet by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(OpenSheet.name) {
+        OpenSheet.name?.let { sheet = it; OpenSheet.name = null }
+    }
     var toast by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -455,6 +481,18 @@ fun OrbitHome() {
                 }
             }
 
+            Tile(Gold, Modifier.fillMaxWidth(), onClick = { sheet = "untis" }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TileIcon(Icons.Filled.CalendarMonth, Gold)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Kicker("Stundenplan", Gold)
+                        Text(if (Untis.configured(ctx)) "WebUntis verbunden" else "WebUntis einrichten", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Sub(Untis.status)
+                    }
+                }
+            }
+
             Tile(Color(0xFFB5C4E8), Modifier.fillMaxWidth(), onClick = { sheet = "pc" }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TileIcon(Icons.Filled.Computer, Color(0xFFB5C4E8))
@@ -498,6 +536,7 @@ fun OrbitHome() {
                     "school" -> SchoolSheet(st) { act(it) }
                     "setup" -> SetupSheet(st)
                     "pc" -> PcSheet()
+                    "untis" -> UntisSheet()
                     "feed" -> {
                         SheetTitle("Verlauf")
                         if (Feed.items.isEmpty()) Sub("Noch nichts passiert")

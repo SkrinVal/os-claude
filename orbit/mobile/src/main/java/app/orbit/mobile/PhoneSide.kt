@@ -54,6 +54,24 @@ class PhoneListener : WearableListenerService() {
                 else if (!openCameraForWatch(this)) reply(event, "/orbit/cam/info", "needtap")
             }
             "/orbit/cam/cmd" -> CamBus.handler?.invoke(data)
+            "/orbit/tt/get" -> {
+                Untis.load(this)
+                val src = event.sourceNodeId
+                val force = data == "force"
+                Thread {
+                    val stale = System.currentTimeMillis() - Untis.fetchedAt > 10 * 60_000
+                    val err = if (Untis.configured(this) && (force || stale || Untis.plan == null)) Untis.fetch(this) else null
+                    val mc = Wearable.getMessageClient(this)
+                    when {
+                        !Untis.configured(this) -> mc.sendMessage(src, "/orbit/tt/err", "Auf dem Galaxy in Orbit die Kachel Stundenplan öffnen und WebUntis einrichten.".toByteArray())
+                        Untis.plan != null -> {
+                            mc.sendMessage(src, "/orbit/tt", Untis.plan!!.toByteArray())
+                            if (err != null) mc.sendMessage(src, "/orbit/tt/err", "Alter Stand. $err".toByteArray())
+                        }
+                        else -> mc.sendMessage(src, "/orbit/tt/err", (err ?: "Kein Plan").toByteArray())
+                    }
+                }.start()
+            }
             "/orbit/mirror/open" -> {
                 MirrorService.watchNode = event.sourceNodeId
                 MirrorService.lastPing = android.os.SystemClock.elapsedRealtime()

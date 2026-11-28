@@ -178,6 +178,8 @@ object PhoneLink {
             "/orbit/cam/info" -> CamLink.onInfo(String(data))
             "/orbit/pc/state" -> PcW.onState(String(data))
             "/orbit/mirror/info" -> MirrorLink.onInfo(String(data))
+            "/orbit/tt" -> TT.onPlan(ctx, String(data))
+            "/orbit/tt/err" -> TT.err = String(data)
             "/orbit/cam/shot" -> {
                 if (String(data) == "ok") {
                     CamLink.shots++
