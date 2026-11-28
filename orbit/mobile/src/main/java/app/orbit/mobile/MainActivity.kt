@@ -133,6 +133,7 @@ class MainActivity : ComponentActivity() {
         SchoolPlan.reschedule(this)
         Untis.load(this)
         handleLink(intent)
+        intent?.getStringExtra("sheet")?.let { OpenSheet.name = it }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Lav, onPrimary = Ink, background = Bg, surface = Bg)) {
                 OrbitHome()

@@ -13,14 +13,19 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Data.load(this)
-        setContent { MaterialTheme { OrbitApp() } }
+        // Für automatische Bildschirm-Tests: direkt eine Funktion öffnen.
+        val route = intent?.getStringExtra("route")
+        val grid = intent?.getStringExtra("view")
+        if (grid != null) Data.gridView = grid != "list"
+        setContent { MaterialTheme { OrbitApp(route) } }
     }
 }
 
 @Composable
-fun OrbitApp() {
+fun OrbitApp(route: String? = null) {
     val nav = rememberSwipeDismissableNavController()
     val open: (String) -> Unit = { nav.navigate(it) }
+    androidx.compose.runtime.LaunchedEffect(route) { if (route != null && route != "home") runCatching { nav.navigate(route) } }
     SwipeDismissableNavHost(navController = nav, startDestination = "home") {
         composable("home") { Home(open) }
         composable("apps") { Apps(open) }
