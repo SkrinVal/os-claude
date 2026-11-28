@@ -1,0 +1,51 @@
+@echo off
+chcp 65001 >nul
+cd /d "%~dp0"
+title Orbit-Update auf die Pixel Watch
+set ADB=platform-tools\adb.exe
+
+if not exist %ADB% (
+  echo ADB wird von Google geladen ...
+  powershell -NoProfile -Command "Invoke-WebRequest https://dl.google.com/android/repository/platform-tools-latest-windows.zip -OutFile pt.zip; Expand-Archive pt.zip -DestinationPath . -Force; Remove-Item pt.zip"
+)
+
+rem Neueste orbit-uhr*.apk suchen: erst in Downloads, dann in diesem Ordner.
+set APK=
+for /f "delims=" %%f in ('dir /b /o-d "%USERPROFILE%\Downloads\orbit-uhr*.apk" 2^>nul') do if not defined APK set "APK=%USERPROFILE%\Downloads\%%f"
+if not defined APK for /f "delims=" %%f in ('dir /b /o-d "orbit-uhr*.apk" 2^>nul') do if not defined APK set "APK=%%f"
+if not defined APK (
+  echo Keine orbit-uhr.apk gefunden. Bitte in Downloads speichern.
+  pause
+  exit /b
+)
+echo Datei: %APK%
+
+echo.
+echo Auf der Uhr muss "Kabelloses Debugging" an sein.
+echo Suche die Uhr im WLAN ...
+%ADB% start-server >nul 2>&1
+timeout /t 6 >nul
+
+set DEV=
+for /f "skip=1 tokens=1,2" %%a in ('%ADB% devices') do if "%%b"=="device" if not defined DEV set DEV=%%a
+
+if not defined DEV (
+  echo Uhr nicht automatisch gefunden.
+  echo Auf der Uhr unter "Kabelloses Debugging" steht oben IP-Adresse:Port.
+  set /p CONN=IP-Adresse:Port eingeben:
+  call %ADB% connect %%CONN%%
+  timeout /t 3 >nul
+  for /f "skip=1 tokens=1,2" %%a in ('%ADB% devices') do if "%%b"=="device" if not defined DEV set DEV=%%a
+)
+if not defined DEV (
+  echo Keine Verbindung. Ist die Uhr im selben WLAN und Kabelloses Debugging an?
+  pause
+  exit /b
+)
+
+echo Uhr gefunden: %DEV%
+echo Installiere ...
+%ADB% -s %DEV% install -r "%APK%"
+echo.
+echo Fertig, wenn oben "Success" steht.
+pause
