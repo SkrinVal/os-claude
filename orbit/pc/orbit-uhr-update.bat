@@ -53,6 +53,9 @@ if errorlevel 1 (
   %ADB% -s %DEV% uninstall app.orbit
   %ADB% -s %DEV% install "%APK%"
 )
+rem Erlaubnis, dass Orbit spaeter selbst Updates installieren darf (Wear OS zeigt dafuer keine Einstellung).
+%ADB% -s %DEV% shell appops set app.orbit REQUEST_INSTALL_PACKAGES allow
+echo Orbit darf jetzt Updates selbst installieren.
 echo.
 echo Fertig, wenn oben "Success" steht.
 pause
