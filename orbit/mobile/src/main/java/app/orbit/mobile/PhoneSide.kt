@@ -54,6 +54,26 @@ class PhoneListener : WearableListenerService() {
                 else if (!openCameraForWatch(this)) reply(event, "/orbit/cam/info", "needtap")
             }
             "/orbit/cam/cmd" -> CamBus.handler?.invoke(data)
+            "/orbit/mirror/open" -> {
+                MirrorService.watchNode = event.sourceNodeId
+                MirrorService.lastPing = android.os.SystemClock.elapsedRealtime()
+                if (!OrbitAccess.enabled(this)) reply(event, "/orbit/mirror/info", "noaccess-warn")
+                if (!MirrorService.open(this)) reply(event, "/orbit/mirror/info", "needtap")
+            }
+            "/orbit/mirror/cmd" -> {
+                MirrorService.watchNode = event.sourceNodeId
+                MirrorService.command(this, data)?.let { reply(event, "/orbit/mirror/info", it) }
+            }
+            "/orbit/pc" -> {
+                PcLink.load(this)
+                val src = event.sourceNodeId
+                PcLink.send(data) { ok, msg ->
+                    if (!data.startsWith("MOVE") && !data.startsWith("SCROLL")) {
+                        Wearable.getMessageClient(this).sendMessage(src, "/orbit/pc/state", "${if (ok) 1 else 0};${PcLink.status};$msg".toByteArray())
+                    }
+                    if (ok && (data == "SHUTDOWN" || data == "LOCK")) Feed.add(this, if (data == "LOCK") "PC gesperrt · Uhr" else "PC fährt herunter · Uhr")
+                }
+            }
             "/orbit/watch/state" -> {
                 val p = data.split(";")
                 WatchInfo.pct = p.getOrNull(0)?.toIntOrNull() ?: -1

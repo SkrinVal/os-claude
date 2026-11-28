@@ -176,6 +176,8 @@ object PhoneLink {
             "/orbit/find_watch" -> ctx.buzz(700, 300, 700, 300, 700, 300, 700)
             "/orbit/find_phone/stopped" -> ringing = false
             "/orbit/cam/info" -> CamLink.onInfo(String(data))
+            "/orbit/pc/state" -> PcW.onState(String(data))
+            "/orbit/mirror/info" -> MirrorLink.onInfo(String(data))
             "/orbit/cam/shot" -> {
                 if (String(data) == "ok") {
                     CamLink.shots++

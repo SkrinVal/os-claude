@@ -40,6 +40,9 @@ fun OrbitApp() {
         composable("calc") { CalcScreen() }
         composable("formulas") { FormulasScreen() }
         composable("voice") { VoiceScreen(open) }
+        composable("pc") { PcScreen(open) }
+        composable("pcmore") { PcMoreScreen() }
+        composable("mirror") { MirrorScreen() }
         composable("timer") { TimerScreen() }
         composable("talk") { TalkScreen() }
         composable("teams") { TeamsScreen() }

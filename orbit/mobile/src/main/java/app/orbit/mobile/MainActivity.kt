@@ -49,6 +49,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.DoNotDisturbOn
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.History
@@ -127,6 +128,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Feed.load(this)
+        PcLink.load(this)
         SchoolPlan.reschedule(this)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Lav, onPrimary = Ink, background = Bg, surface = Bg)) {
@@ -453,6 +455,18 @@ fun OrbitHome() {
                 }
             }
 
+            Tile(Color(0xFFB5C4E8), Modifier.fillMaxWidth(), onClick = { sheet = "pc" }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TileIcon(Icons.Filled.Computer, Color(0xFFB5C4E8))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Kicker("PC", Color(0xFFB5C4E8))
+                        Text(PcLink.status, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Sub("Touchpad, Tastatur, Folien, Sperren, Ausschalten")
+                    }
+                }
+            }
+
             Tile(Color(0xFF9AA0A6), Modifier.fillMaxWidth(), onClick = { sheet = "feed" }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.History, contentDescription = null, tint = Dim, modifier = Modifier.size(16.dp))
@@ -483,6 +497,7 @@ fun OrbitHome() {
                 when (sheet) {
                     "school" -> SchoolSheet(st) { act(it) }
                     "setup" -> SetupSheet(st)
+                    "pc" -> PcSheet()
                     "feed" -> {
                         SheetTitle("Verlauf")
                         if (Feed.items.isEmpty()) Sub("Noch nichts passiert")
@@ -598,7 +613,12 @@ private fun setupItems(ctx: Context, st: PState, askNotif: () -> Unit = {}, askC
         SetupItem("Zugriff auf „Nicht stören“", "Für Schulmodus, Lautlos und Nicht stören von der Uhr.", st.dndAccess) {
             open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
         },
-        SetupItem("Über anderen Apps einblenden", "Damit die Uhr die Kamera öffnen kann, auch wenn Orbit geschlossen ist.", st.popup) {
+        SetupItem(
+            "Bedienungshilfe „Orbit: Tipps von der Uhr“",
+            "Damit Tipps auf dem gespiegelten Bildschirm am Handy ankommen. Bedienungshilfen → Installierte Apps. Ist der Schalter gesperrt: App-Info → ⋮ → „Eingeschränkte Einstellungen zulassen“.",
+            OrbitAccess.enabled(ctx),
+        ) { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+        SetupItem("Über anderen Apps einblenden", "Damit die Uhr Kamera und Bildschirm starten kann, auch wenn Orbit geschlossen ist.", st.popup) {
             open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg))
         },
         SetupItem(

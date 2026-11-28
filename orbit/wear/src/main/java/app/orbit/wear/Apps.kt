@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Flag
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Straighten
@@ -82,7 +84,7 @@ import androidx.wear.compose.material3.Text
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-val CATS = listOf("Mit dem Galaxy", "Schule & Rechnen", "Lernen", "Am Handgelenk", "Messen & Sport")
+val CATS = listOf("Galaxy & PC", "Schule & Rechnen", "Lernen", "Am Handgelenk", "Messen & Sport")
 
 data class Feature(
     val route: String,
@@ -98,6 +100,8 @@ val FEATURES = listOf(
     Feature("control", "Galaxy steuern", Icons.Filled.Tune, 0, Color(0xFFB9AEFF), "taschenlampe licht lautlos nicht stören musik lautstärke klingelton schulmodus"),
     Feature("battery", "Handy-Akku", Icons.Filled.BatteryFull, 0, Color(0xFF6BE3A0), "akku laden prozent batterie"),
     Feature("findphone", "Handy finden", Icons.Filled.PhonelinkRing, 0, Color(0xFFFFC069), "suchen klingeln verloren"),
+    Feature("mirror", "Handy-Bildschirm", Icons.Filled.Smartphone, 0, Color(0xFF9FC2E8), "bildschirm spiegeln handy bedienen fernsteuern display"),
+    Feature("pc", "PC-Steuerung", Icons.Filled.Computer, 0, Color(0xFFB5C4E8), "pc computer maus touchpad tastatur folien präsentation herunterfahren"),
     Feature("calc", "Rechner", Icons.Filled.Calculate, 1, Color(0xFF9FC2E8), "rechnen taschenrechner sinus wurzel"),
     Feature("formulas", "Formeln", Icons.Filled.Functions, 1, Color(0xFFC8BFFF), "formel formelsammlung mathe physik chemie"),
     Feature("talk", "Referat-Timer", Icons.Filled.RecordVoiceOver, 1, Color(0xFFFFB38A), "vortrag präsentation redezeit referat"),
@@ -145,6 +149,8 @@ fun subFor(route: String): String = when (route) {
     "capitals" -> "${CAPITALS.size} Länder"
     "split" -> "Pro Person mit Trinkgeld"
     "compass" -> "Himmelsrichtung"
+    "pc" -> "Touchpad, Tastatur, Folien"
+    "mirror" -> "Sehen und antippen"
     "level" -> "Neigung in Grad"
     "noise" -> "ungefähre Lautstärke"
     "metro" -> "Takt per Vibration"
