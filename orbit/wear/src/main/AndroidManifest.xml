@@ -38,19 +38,6 @@
             </intent-filter>
         </activity>
 
-        <!-- „Orbit Suche“ als eigener Eintrag: startet direkt die Sprachsuche. -->
-        <activity-alias
-            android:name=".SearchAlias"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="Orbit Suche"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
         <service
             android:name=".SearchTile"
             android:exported="true"
