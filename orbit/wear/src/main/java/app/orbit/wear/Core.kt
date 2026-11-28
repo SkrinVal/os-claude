@@ -22,16 +22,16 @@ import java.time.LocalDate
 
 /** Farben nach dem Pixel-Zifferblatt: Lavendel auf Schwarz, gedeckte Flächen. */
 object OC {
-    // Instrumenten-Stil: Schwarz, feine Flächen, Signal-Orange.
-    val Lav = Color(0xFFFF5A1F)
-    val LavDeep = Color(0xFFE0480F)
-    val OnLav = Color(0xFF000000)
+    // Entwurf A: Schwarz, Cremeweiß, Hellblau.
+    val Lav = Color(0xFF6CB8FF)
+    val LavDeep = Color(0xFF1C6FC2)
+    val OnLav = Color(0xFF0B1B33)
     val Pill = Color(0xFF262626)
-    val Bubble = Color(0xFF141414)
-    val Track = Color(0xFF2A2A2A)
+    val Bubble = Color(0xFF161616)
+    val Track = Color(0xFF2B2B2B)
     val Glow = Color(0x00000000)
-    val Dim = Color(0xFF8C8C8C)
-    val Ok = Color(0xFF9BE15D)
+    val Dim = Color(0xFF9A9A9A)
+    val Ok = Color(0xFF7BD88F)
     val Warn = Color(0xFFFFC24A)
     val Crit = Color(0xFFFF6B5F)
 }

@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
         }
         // Für automatische Bildschirm-Tests: direkt eine Funktion öffnen.
         val route = intent?.getStringExtra("route")
+            ?: if (intent?.component?.className?.endsWith("SearchAlias") == true) "voice" else null
         val grid = intent?.getStringExtra("view")
         if (grid != null) Data.gridView = grid != "list"
         setContent { MaterialTheme { OrbitApp(route) } }

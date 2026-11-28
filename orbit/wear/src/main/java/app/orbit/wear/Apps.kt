@@ -105,6 +105,8 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
 import kotlin.math.sqrt
 
+val Cream = Color(0xFFF4F3EF)
+
 val CATS = listOf("Galaxy & PC", "Schule & Rechnen", "Lernen", "Am Handgelenk", "Messen & Sport", "Latein")
 
 data class Feature(
@@ -213,31 +215,24 @@ fun AppBubble(f: Feature, modifier: Modifier) {
     }
 }
 
-/** Suchfeld mit wanderndem Farbverlauf. */
+/** Suchfeld: dunkel, leuchtender Mikrofon-Knopf, Sprach-Welle. */
 @Composable
 fun SearchPill(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val t = rememberInfiniteTransition(label = "pill")
-    val shift by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing), RepeatMode.Reverse), label = "shift")
     val shape = RoundedCornerShape(50)
     Row(
-        modifier.clip(shape)
-            .background(Color(0xFF1C1A24))
-            .border(
-                1.5.dp,
-                Brush.linearGradient(
-                    listOf(GEM[0], GEM[1], GEM[2], GEM[3]),
-                    start = androidx.compose.ui.geometry.Offset(-200f + 400f * shift, 0f),
-                    end = androidx.compose.ui.geometry.Offset(200f + 400f * shift, 0f),
-                ),
-                shape,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier.clip(shape).background(Color(0xFF161616)).border(1.dp, Color(0xFF2B2B2B), shape)
+            .clickable(onClick = onClick).padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Mic, contentDescription = null, tint = GEM[0], modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        Text("Suchen", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Box(Modifier.size(30.dp).clip(CircleShape).background(OC.Lav), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Mic, contentDescription = null, tint = Color(0xFF121212), modifier = Modifier.size(16.dp))
+        }
+        Spacer(Modifier.width(8.dp))
+        Text("Suchen", color = Cream, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(10.dp))
+        listOf(6, 12, 9, 5).forEach { h ->
+            Box(Modifier.padding(horizontal = 1.dp).size(3.dp, h.dp).clip(RoundedCornerShape(2.dp)).background(OC.Lav))
+        }
     }
 }
 
@@ -305,10 +300,10 @@ private fun HoneyGrid(open: (String) -> Unit) {
     val micPainter = rememberVectorPainter(Icons.Filled.Mic)
     val measurer = rememberTextMeasurer()
     val catStyle = TextStyle(color = OC.Dim, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-    val searchStyle = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    val searchStyle = TextStyle(color = Color(0xFFF4F3EF), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     val catLayouts = remember { CATS.map { measurer.measure(it.uppercase(), catStyle) } }
     val searchLayout = remember { measurer.measure("Suchen", searchStyle) }
-    val tints = remember { FEATURES.map { ColorFilter.tint(it.col) } }
+    val darkTint = remember { ColorFilter.tint(Color(0xFF121212)) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
@@ -319,7 +314,7 @@ private fun HoneyGrid(open: (String) -> Unit) {
         val slots = remember(w, h) {
             val list = mutableListOf<Slot>()
             var y = h * 0.16f
-            list += Slot(null, "search", w * 0.28f, y, w * 0.44f, icon * 0.62f)
+            list += Slot(null, "search", w * 0.22f, y, w * 0.56f, icon * 0.62f)
             y += icon * 1.0f
             CATS.forEachIndexed { ci, cat ->
                 list += Slot(null, cat, w * 0.1f, y, w * 0.8f, icon * 0.4f)
@@ -397,30 +392,38 @@ private fun HoneyGrid(open: (String) -> Unit) {
                     f != null -> {
                         val fi = featIndex.getValue(f.route)
                         val r = s.w / 2f * sc
-                        // Dunkle Scheibe, feiner Ring in Kategorie-Farbe, Symbol in derselben Farbe.
-                        drawCircle(Color(0xFF151515), r, Offset(px, py), alpha = a)
-                        drawCircle(f.col, r - 2f, Offset(px, py), alpha = a * 0.55f, style = Stroke(2.5f))
+                        // Helle Scheibe: Galaxy & PC hellblau, alles andere cremeweiß, Symbol dunkel.
+                        drawCircle(if (f.cat == 0) OC.Lav else Cream, r, Offset(px, py), alpha = a)
                         val isz = r * 0.95f
                         translate(px - isz / 2f, py - isz / 2f) {
-                            with(painters[fi]) { draw(Size(isz, isz), alpha = a, colorFilter = tints[fi]) }
+                            with(painters[fi]) { draw(Size(isz, isz), alpha = a, colorFilter = darkTint) }
                         }
                     }
                     s.label == "search" -> {
-                        val ww = s.w * sc
-                        val hh = s.h * sc
-                        drawRoundRect(Color(0xFF1C1A24), Offset(px - ww / 2f, py - hh / 2f), Size(ww, hh), CornerRadius(hh / 2f), alpha = a)
-                        drawRoundRect(
-                            Brush.horizontalGradient(GEM, px - ww / 2f, px + ww / 2f),
-                            Offset(px - ww / 2f, py - hh / 2f), Size(ww, hh), CornerRadius(hh / 2f), alpha = a, style = Stroke(3f),
-                        )
-                        val isz = hh * 0.5f
-                        val tw = searchLayout.size.width * sc
-                        val startX = px - (isz + 8f + tw) / 2f
-                        translate(startX, py - isz / 2f) {
-                            with(micPainter) { draw(Size(isz, isz), alpha = a, colorFilter = ColorFilter.tint(GEM[0])) }
-                        }
-                        scale(sc, Offset(startX + isz + 8f, py)) {
-                            drawText(searchLayout, topLeft = Offset(startX + isz + 8f, py - searchLayout.size.height / 2f), alpha = a)
+                        // Dunkles Feld, leuchtender Mikrofon-Knopf links, „Suchen“, Sprach-Welle rechts.
+                        scale(sc, Offset(px, py)) {
+                            val ww = s.w
+                            val hh = s.h
+                            val l = px - ww / 2f
+                            val t = py - hh / 2f
+                            drawRoundRect(Color(0xFF161616), Offset(l, t), Size(ww, hh), CornerRadius(hh / 2f), alpha = a)
+                            drawRoundRect(Color(0xFF2B2B2B), Offset(l, t), Size(ww, hh), CornerRadius(hh / 2f), alpha = a, style = Stroke(2f))
+                            val mr = hh * 0.37f
+                            val mc = Offset(l + hh / 2f, py)
+                            drawCircle(OC.Lav, mr + 14f, mc, alpha = a * 0.12f)
+                            drawCircle(OC.Lav, mr + 6f, mc, alpha = a * 0.22f)
+                            drawCircle(OC.Lav, mr, mc, alpha = a)
+                            val isz = mr * 1.05f
+                            translate(mc.x - isz / 2f, mc.y - isz / 2f) {
+                                with(micPainter) { draw(Size(isz, isz), alpha = a, colorFilter = darkTint) }
+                            }
+                            drawText(searchLayout, topLeft = Offset(mc.x + mr + 12f, py - searchLayout.size.height / 2f), alpha = a)
+                            val bars = floatArrayOf(0.35f, 0.75f, 0.5f, 0.25f)
+                            bars.forEachIndexed { i, b ->
+                                val bh = hh * 0.42f * b + 6f
+                                val bx = l + ww - hh * 0.55f - (3 - i) * 9f
+                                drawRoundRect(OC.Lav, Offset(bx, py - bh / 2f), Size(5f, bh), CornerRadius(3f), alpha = a * (0.5f + b * 0.5f))
+                            }
                         }
                     }
                     else -> {

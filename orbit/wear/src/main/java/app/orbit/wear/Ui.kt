@@ -265,8 +265,8 @@ fun AppChip(name: String, sub: String, icon: ImageVector, onClick: () -> Unit) {
             .padding(horizontal = 7.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF222222)), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = OC.Lav, modifier = Modifier.size(20.dp))
+        Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFFF4F3EF)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = Color(0xFF121212), modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(10.dp))
         Column {
