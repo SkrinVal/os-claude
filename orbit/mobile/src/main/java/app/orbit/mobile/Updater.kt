@@ -128,7 +128,12 @@ object Updater {
         val node = nodes.firstOrNull() ?: error("Keine Uhr verbunden")
         val cc = Wearable.getChannelClient(ctx)
         val ch = Tasks.await(cc.openChannel(node.id, "/orbit/update"))
-        Tasks.await(cc.sendFile(ch, Uri.fromFile(f)))
+        val out = Tasks.await(cc.getOutputStream(ch))
+        out.use { o ->
+            java.io.DataOutputStream(o).writeLong(f.length())
+            f.inputStream().use { it.copyTo(o, 64 * 1024) }
+            o.flush()
+        }
     }
 
     /** Installiert eine APK. Android fragt beim ersten Mal nach, danach meist nicht mehr. */

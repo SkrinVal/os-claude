@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
+import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
@@ -21,22 +22,36 @@ class WatchListener : WearableListenerService() {
         PhoneLink.onMessage(this, event.path, event.data, event.sourceNodeId)
     }
 
-    /** Update vom Handy: APK empfangen. */
+    /**
+     * Update vom Handy: zuerst 8 Byte Länge, dann die APK. Wird hier vollständig gelesen,
+     * damit der Dienst nicht vor dem Ende beendet wird. Erst bei passender Größe installieren.
+     */
     override fun onChannelOpened(channel: ChannelClient.Channel) {
         if (channel.path != "/orbit/update") return
-        val f = File(cacheDir, "update.apk")
-        f.delete()
         WatchUpdate.node = channel.nodeId
-        Wearable.getChannelClient(this).receiveFile(channel, Uri.fromFile(f), false)
-    }
-
-    override fun onInputClosed(channel: ChannelClient.Channel, closeReason: Int, appSpecificErrorCode: Int) {
-        if (channel.path != "/orbit/update") return
-        if (closeReason == ChannelClient.ChannelCallback.CLOSE_REASON_NORMAL) {
+        val f = File(cacheDir, "update.apk")
+        try {
+            val inp = Tasks.await(Wearable.getChannelClient(this).getInputStream(channel))
+            val total = java.io.DataInputStream(inp).readLong()
+            var got = 0L
+            f.outputStream().use { out ->
+                val buf = ByteArray(64 * 1024)
+                while (got < total) {
+                    val n = inp.read(buf, 0, minOf(buf.size.toLong(), total - got).toInt())
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    got += n
+                }
+            }
+            inp.close()
+            if (got != total || total < 1000) {
+                WatchUpdate.report(this, "Uhr: Datei unvollständig ($got von $total Byte)")
+                return
+            }
             WatchUpdate.report(this, "Uhr: Update empfangen, wird installiert")
-            WatchUpdate.install(this, File(cacheDir, "update.apk"))
-        } else {
-            WatchUpdate.report(this, "Uhr: Übertragung abgebrochen ($closeReason)")
+            WatchUpdate.install(this, f)
+        } catch (e: Exception) {
+            WatchUpdate.report(this, "Uhr: Empfang fehlgeschlagen (" + (e.message ?: e.javaClass.simpleName) + ")")
         }
     }
 }
