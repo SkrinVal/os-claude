@@ -46,6 +46,13 @@ if not defined DEV (
 echo Uhr gefunden: %DEV%
 echo Installiere ...
 %ADB% -s %DEV% install -r "%APK%"
+if errorlevel 1 (
+  echo.
+  echo Update ging nicht direkt, meist wegen eines neuen Signaturschluessels.
+  echo Alte Version wird entfernt und neu installiert. Zaehler wie Trinken beginnen dann neu.
+  %ADB% -s %DEV% uninstall app.orbit
+  %ADB% -s %DEV% install "%APK%"
+)
 echo.
 echo Fertig, wenn oben "Success" steht.
 pause
