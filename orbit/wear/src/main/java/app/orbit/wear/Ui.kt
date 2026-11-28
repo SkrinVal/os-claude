@@ -118,9 +118,10 @@ fun Screen(
     Box(if (onRotary != null) base.rotary(onRotary) else base) {
         CurvedTime()
         Text(
-            title,
+            title.uppercase(),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp),
-            color = OC.Lav, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            color = OC.Lav, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
         )
         Column(
             modifier = Modifier
@@ -223,7 +224,10 @@ fun ListScreen(title: String, content: ScalingLazyListScope.() -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             item {
-                Text(title, color = OC.Lav, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 4.dp))
+                Text(
+                    title.uppercase(), color = OC.Lav, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, letterSpacing = 2.sp, modifier = Modifier.padding(bottom = 4.dp),
+                )
             }
             content()
         }
@@ -243,7 +247,10 @@ fun TopScrim() {
 
 @Composable
 fun SectionLabel(text: String) {
-    Text(text.uppercase(), color = OC.Dim, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
+    Text(
+        text.uppercase(), color = OC.Dim, fontSize = 9.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.8.sp,
+        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+    )
 }
 
 /** Listeneintrag mit Symbol im Lavendel-Kreis. */
@@ -258,8 +265,8 @@ fun AppChip(name: String, sub: String, icon: ImageVector, onClick: () -> Unit) {
             .padding(horizontal = 7.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(OC.Lav), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = OC.OnLav, modifier = Modifier.size(21.dp))
+        Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF222222)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = OC.Lav, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(10.dp))
         Column {

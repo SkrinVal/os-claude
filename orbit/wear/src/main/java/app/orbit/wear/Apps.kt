@@ -117,44 +117,44 @@ data class Feature(
 )
 
 val FEATURES = listOf(
-    Feature("camera", "Kamera", Icons.Filled.PhotoCamera, 0, Color(0xFFA8C7FF), "foto bild zoom auslöser selfie fernauslöser"),
-    Feature("control", "Galaxy steuern", Icons.Filled.Tune, 0, Color(0xFFB9AEFF), "taschenlampe licht lautlos nicht stören musik lautstärke klingelton schulmodus"),
-    Feature("battery", "Handy-Akku", Icons.Filled.BatteryFull, 0, Color(0xFF6BE3A0), "akku laden prozent batterie"),
-    Feature("findphone", "Handy finden", Icons.Filled.PhonelinkRing, 0, Color(0xFFFFC069), "suchen klingeln verloren"),
-    Feature("mirror", "Handy-Bildschirm", Icons.Filled.Smartphone, 0, Color(0xFF9FC2E8), "bildschirm spiegeln handy bedienen fernsteuern display"),
-    Feature("pc", "PC-Steuerung", Icons.Filled.Computer, 0, Color(0xFFB5C4E8), "pc computer maus touchpad tastatur folien präsentation herunterfahren"),
-    Feature("plan", "Stundenplan", Icons.Filled.CalendarMonth, 1, Color(0xFFFFD98A), "stundenplan webuntis untis schule stunde entfall vertretung raum"),
-    Feature("calc", "Rechner", Icons.Filled.Calculate, 1, Color(0xFF9FC2E8), "rechnen taschenrechner sinus wurzel"),
-    Feature("formulas", "Formeln", Icons.Filled.Functions, 1, Color(0xFFC8BFFF), "formel formelsammlung mathe physik chemie"),
-    Feature("units", "Einheiten", Icons.Filled.SwapHoriz, 1, Color(0xFF8FE3D0), "einheiten umrechnen länge masse temperatur"),
-    Feature("molar", "Molmasse", Icons.Filled.Science, 1, Color(0xFFC7E67A), "molmasse chemie formel g/mol"),
-    Feature("pse", "Periodensystem", Icons.Filled.GridOn, 1, Color(0xFFFF9B8A), "periodensystem elemente chemie atommasse"),
-    Feature("talk", "Referat-Timer", Icons.Filled.RecordVoiceOver, 1, Color(0xFFFFB38A), "vortrag präsentation redezeit referat"),
-    Feature("teams", "Gruppen auslosen", Icons.Filled.Groups, 1, Color(0xFF8FE3D0), "gruppen zufall klasse auslosen"),
-    Feature("mathq", "Kopfrechnen", Icons.Filled.Quiz, 2, Color(0xFFFFD27A), "quiz rechnen üben kopfrechnen"),
-    Feature("capitals", "Hauptstädte", Icons.Filled.Flag, 2, Color(0xFF7FC8FF), "quiz länder erdkunde hauptstadt"),
-    Feature("lconj", "Konjugation", Icons.Filled.Translate, 5, Color(0xFFFFB38A), "latein konjugation verb zeit"),
-    Feature("ldecl", "Deklination", Icons.Filled.TableRows, 5, Color(0xFFFFD98A), "latein deklination nomen fall"),
-    Feature("lpron", "Pronomen", Icons.Filled.Person, 5, Color(0xFFA8C7FF), "latein pronomen is hic ille qui"),
-    Feature("lgram", "Latein-Grammatik", Icons.Filled.MenuBook, 5, Color(0xFFC8BFFF), "latein grammatik aci partizip ablativ"),
-    Feature("lstamm", "Stammformen-Quiz", Icons.Filled.Quiz, 5, Color(0xFF8EE3C8), "latein stammformen perfekt ppp quiz"),
-    Feature("lvok", "Latein-Vokabeln", Icons.Filled.Style, 5, Color(0xFFFFA8D9), "latein vokabeln karteikarten wortschatz"),
-    Feature("stopwatch", "Stoppuhr", Icons.Filled.Timer, 3, Color(0xFF9FD8FF), "zeit runden stoppen"),
-    Feature("timer", "Timer", Icons.Filled.HourglassBottom, 3, Color(0xFFFFB38A), "countdown küche wecker minuten"),
-    Feature("focus", "Fokus", Icons.Filled.SelfImprovement, 3, Color(0xFFFF8F7A), "pomodoro lernen konzentration"),
-    Feature("breathe", "Atmen", Icons.Filled.Spa, 3, Color(0xFF8EE3C8), "entspannen ruhe atmung"),
-    Feature("water", "Trinken", Icons.Filled.WaterDrop, 3, Color(0xFF6FB8FF), "wasser gläser trinken"),
-    Feature("habits", "Gewohnheiten", Icons.Filled.TaskAlt, 3, Color(0xFFC7E67A), "haken täglich gewohnheit"),
-    Feature("counter", "Zähler", Icons.Filled.AddCircle, 3, Color(0xFFFFA8D9), "zählen zähler"),
-    Feature("decide", "Entscheider", Icons.Filled.Casino, 3, Color(0xFFD1B3FF), "würfel münze zufall ja nein"),
-    Feature("split", "Rechnung teilen", Icons.Filled.Receipt, 3, Color(0xFFFFD27A), "geld trinkgeld bezahlen rechnung"),
-    Feature("world", "Weltzeit", Icons.Filled.Public, 3, Color(0xFF9FC2E8), "uhrzeit städte zeitzone"),
-    Feature("light", "Uhr-Licht", Icons.Filled.FlashlightOn, 3, Color(0xFFFFF1B8), "lampe hell licht"),
-    Feature("compass", "Kompass", Icons.Filled.Explore, 4, Color(0xFFFF9B8A), "norden richtung kompass"),
-    Feature("level", "Wasserwaage", Icons.Filled.Straighten, 4, Color(0xFFA9E58B), "neigung gerade wasserwaage"),
-    Feature("noise", "Lärm-Messer", Icons.Filled.GraphicEq, 4, Color(0xFFFFBF70), "laut lärm dezibel db"),
-    Feature("metro", "Metronom", Icons.Filled.Speed, 4, Color(0xFFE3A6FF), "takt bpm musik metronom"),
-    Feature("hiit", "Intervalltraining", Icons.Filled.FitnessCenter, 4, Color(0xFFFF7B6E), "sport training workout intervall"),
+    Feature("camera", "Kamera", Icons.Filled.PhotoCamera, 0, Color(0xFFFF5A1F), "foto bild zoom auslöser selfie fernauslöser"),
+    Feature("control", "Galaxy steuern", Icons.Filled.Tune, 0, Color(0xFFFF5A1F), "taschenlampe licht lautlos nicht stören musik lautstärke klingelton schulmodus"),
+    Feature("battery", "Handy-Akku", Icons.Filled.BatteryFull, 0, Color(0xFFFF5A1F), "akku laden prozent batterie"),
+    Feature("findphone", "Handy finden", Icons.Filled.PhonelinkRing, 0, Color(0xFFFF5A1F), "suchen klingeln verloren"),
+    Feature("mirror", "Handy-Bildschirm", Icons.Filled.Smartphone, 0, Color(0xFFFF5A1F), "bildschirm spiegeln handy bedienen fernsteuern display"),
+    Feature("pc", "PC-Steuerung", Icons.Filled.Computer, 0, Color(0xFFFF5A1F), "pc computer maus touchpad tastatur folien präsentation herunterfahren"),
+    Feature("plan", "Stundenplan", Icons.Filled.CalendarMonth, 1, Color(0xFFFFC24A), "stundenplan webuntis untis schule stunde entfall vertretung raum"),
+    Feature("calc", "Rechner", Icons.Filled.Calculate, 1, Color(0xFFFFC24A), "rechnen taschenrechner sinus wurzel"),
+    Feature("formulas", "Formeln", Icons.Filled.Functions, 1, Color(0xFFFFC24A), "formel formelsammlung mathe physik chemie"),
+    Feature("units", "Einheiten", Icons.Filled.SwapHoriz, 1, Color(0xFFFFC24A), "einheiten umrechnen länge masse temperatur"),
+    Feature("molar", "Molmasse", Icons.Filled.Science, 1, Color(0xFFFFC24A), "molmasse chemie formel g/mol"),
+    Feature("pse", "Periodensystem", Icons.Filled.GridOn, 1, Color(0xFFFFC24A), "periodensystem elemente chemie atommasse"),
+    Feature("talk", "Referat-Timer", Icons.Filled.RecordVoiceOver, 1, Color(0xFFFFC24A), "vortrag präsentation redezeit referat"),
+    Feature("teams", "Gruppen auslosen", Icons.Filled.Groups, 1, Color(0xFFFFC24A), "gruppen zufall klasse auslosen"),
+    Feature("mathq", "Kopfrechnen", Icons.Filled.Quiz, 2, Color(0xFF9BE15D), "quiz rechnen üben kopfrechnen"),
+    Feature("capitals", "Hauptstädte", Icons.Filled.Flag, 2, Color(0xFF9BE15D), "quiz länder erdkunde hauptstadt"),
+    Feature("lconj", "Konjugation", Icons.Filled.Translate, 5, Color(0xFFFF9B7A), "latein konjugation verb zeit"),
+    Feature("ldecl", "Deklination", Icons.Filled.TableRows, 5, Color(0xFFFF9B7A), "latein deklination nomen fall"),
+    Feature("lpron", "Pronomen", Icons.Filled.Person, 5, Color(0xFFFF9B7A), "latein pronomen is hic ille qui"),
+    Feature("lgram", "Latein-Grammatik", Icons.Filled.MenuBook, 5, Color(0xFFFF9B7A), "latein grammatik aci partizip ablativ"),
+    Feature("lstamm", "Stammformen-Quiz", Icons.Filled.Quiz, 5, Color(0xFFFF9B7A), "latein stammformen perfekt ppp quiz"),
+    Feature("lvok", "Latein-Vokabeln", Icons.Filled.Style, 5, Color(0xFFFF9B7A), "latein vokabeln karteikarten wortschatz"),
+    Feature("stopwatch", "Stoppuhr", Icons.Filled.Timer, 3, Color(0xFFF2F2F2), "zeit runden stoppen"),
+    Feature("timer", "Timer", Icons.Filled.HourglassBottom, 3, Color(0xFFF2F2F2), "countdown küche wecker minuten"),
+    Feature("focus", "Fokus", Icons.Filled.SelfImprovement, 3, Color(0xFFF2F2F2), "pomodoro lernen konzentration"),
+    Feature("breathe", "Atmen", Icons.Filled.Spa, 3, Color(0xFFF2F2F2), "entspannen ruhe atmung"),
+    Feature("water", "Trinken", Icons.Filled.WaterDrop, 3, Color(0xFFF2F2F2), "wasser gläser trinken"),
+    Feature("habits", "Gewohnheiten", Icons.Filled.TaskAlt, 3, Color(0xFFF2F2F2), "haken täglich gewohnheit"),
+    Feature("counter", "Zähler", Icons.Filled.AddCircle, 3, Color(0xFFF2F2F2), "zählen zähler"),
+    Feature("decide", "Entscheider", Icons.Filled.Casino, 3, Color(0xFFF2F2F2), "würfel münze zufall ja nein"),
+    Feature("split", "Rechnung teilen", Icons.Filled.Receipt, 3, Color(0xFFF2F2F2), "geld trinkgeld bezahlen rechnung"),
+    Feature("world", "Weltzeit", Icons.Filled.Public, 3, Color(0xFFF2F2F2), "uhrzeit städte zeitzone"),
+    Feature("light", "Uhr-Licht", Icons.Filled.FlashlightOn, 3, Color(0xFFF2F2F2), "lampe hell licht"),
+    Feature("compass", "Kompass", Icons.Filled.Explore, 4, Color(0xFF7FD6FF), "norden richtung kompass"),
+    Feature("level", "Wasserwaage", Icons.Filled.Straighten, 4, Color(0xFF7FD6FF), "neigung gerade wasserwaage"),
+    Feature("noise", "Lärm-Messer", Icons.Filled.GraphicEq, 4, Color(0xFF7FD6FF), "laut lärm dezibel db"),
+    Feature("metro", "Metronom", Icons.Filled.Speed, 4, Color(0xFF7FD6FF), "takt bpm musik metronom"),
+    Feature("hiit", "Intervalltraining", Icons.Filled.FitnessCenter, 4, Color(0xFF7FD6FF), "sport training workout intervall"),
 )
 
 fun subFor(route: String): String = when (route) {
@@ -308,8 +308,7 @@ private fun HoneyGrid(open: (String) -> Unit) {
     val searchStyle = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     val catLayouts = remember { CATS.map { measurer.measure(it.uppercase(), catStyle) } }
     val searchLayout = remember { measurer.measure("Suchen", searchStyle) }
-    val iconTint = remember { ColorFilter.tint(Color(0xFF15121F)) }
-    val lightCols = remember { FEATURES.map { lerp(it.col, Color.White, 0.45f) } }
+    val tints = remember { FEATURES.map { ColorFilter.tint(it.col) } }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
@@ -398,12 +397,12 @@ private fun HoneyGrid(open: (String) -> Unit) {
                     f != null -> {
                         val fi = featIndex.getValue(f.route)
                         val r = s.w / 2f * sc
-                        drawCircle(f.col, r, Offset(px, py), alpha = a)
-                        drawCircle(lightCols[fi], r * 0.78f, Offset(px - r * 0.18f, py - r * 0.2f), alpha = a * 0.55f)
-                        drawCircle(f.col, r * 0.62f, Offset(px + r * 0.05f, py + r * 0.06f), alpha = a * 0.6f)
-                        val isz = r
+                        // Dunkle Scheibe, feiner Ring in Kategorie-Farbe, Symbol in derselben Farbe.
+                        drawCircle(Color(0xFF151515), r, Offset(px, py), alpha = a)
+                        drawCircle(f.col, r - 2f, Offset(px, py), alpha = a * 0.55f, style = Stroke(2.5f))
+                        val isz = r * 0.95f
                         translate(px - isz / 2f, py - isz / 2f) {
-                            with(painters[fi]) { draw(Size(isz, isz), alpha = a, colorFilter = iconTint) }
+                            with(painters[fi]) { draw(Size(isz, isz), alpha = a, colorFilter = tints[fi]) }
                         }
                     }
                     s.label == "search" -> {

@@ -37,7 +37,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val UGold = Color(0xFFFFD98A)
+private val UGold = Color(0xFFFF5A1F)
 
 fun statusColor(st: String) = when (st) {
     "entfall" -> Color(0xFFFF8A80)
@@ -58,9 +58,9 @@ fun hhmm(v: Int) = "%02d:%02d".format(v / 100, v % 100)
 @Composable
 private fun UBtn(label: String, modifier: Modifier = Modifier, strong: Boolean = false, onClick: () -> Unit) {
     Box(
-        modifier.height(44.dp).clip(RoundedCornerShape(14.dp)).background(if (strong) UGold else Color(0xFF2A2833)).clickable(onClick = onClick),
+        modifier.height(44.dp).clip(RoundedCornerShape(14.dp)).background(if (strong) UGold else Color(0xFF181818)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (strong) Color(0xFF15121F) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(label, color = if (strong) Color(0xFF000000) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable
@@ -75,7 +75,7 @@ fun UntisSheet() {
     var busy by remember { mutableStateOf(false) }
     var showPw by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf("") }
-    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = UGold, unfocusedBorderColor = Color(0xFF3A3846), focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = UGold, unfocusedBorderColor = Color(0xFF2C2C2C), focusedTextColor = Color.White, unfocusedTextColor = Color.White)
 
     fun fetch() {
         busy = true
@@ -87,13 +87,13 @@ fun UntisSheet() {
     }
 
     Text("Stundenplan", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-    Text(Untis.status, color = if (Untis.status.startsWith("Fehler")) Color(0xFFFF8A80) else Color(0xFF9A94AD), fontSize = 13.sp)
+    Text(Untis.status, color = if (Untis.status.startsWith("Fehler")) Color(0xFFFF8A80) else Color(0xFF8A8A8A), fontSize = 13.sp)
 
     if (!Untis.configured(ctx)) {
         Text(
             "Am einfachsten: In WebUntis unter Profil → Freigaben → „Zugriff über Untis Mobile“ den QR-Code anzeigen. " +
                 "Mit der Samsung-Kamera scannen und den Link mit Orbit öffnen. Der Schlüssel bleibt nur auf diesem Handy.",
-            color = Color(0xFF9A94AD), fontSize = 12.sp,
+            color = Color(0xFF8A8A8A), fontSize = 12.sp,
         )
         OutlinedTextField(link, { link = it }, label = { Text("Oder Link aus dem QR-Code einfügen") }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
         UBtn("Link übernehmen", Modifier.fillMaxWidth(), strong = true) {
@@ -112,7 +112,7 @@ fun UntisSheet() {
                 pw, { pw = it }, label = { Text("Passwort") }, singleLine = true, colors = colors, visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
             )
-            Text("Mit Zwei-Faktor-Anmeldung klappt nur der QR-Weg.", color = Color(0xFF9A94AD), fontSize = 11.sp)
+            Text("Mit Zwei-Faktor-Anmeldung klappt nur der QR-Weg.", color = Color(0xFF8A8A8A), fontSize = 11.sp)
             UBtn("Anmelden", Modifier.fillMaxWidth(), strong = true) {
                 Untis.setPassword(ctx, server, school, user, pw)
                 pw = ""
@@ -137,7 +137,7 @@ fun UntisSheet() {
             }
         }
     }
-    if (msg.isNotEmpty()) Text(msg, color = Color(0xFF9A94AD), fontSize = 12.sp)
+    if (msg.isNotEmpty()) Text(msg, color = Color(0xFF8A8A8A), fontSize = 12.sp)
 
     val plan = Untis.plan
     if (plan != null) {
@@ -149,21 +149,21 @@ fun UntisSheet() {
             val date = LocalDate.parse(d.getInt("d").toString(), DateTimeFormatter.BASIC_ISO_DATE)
             Text(
                 (if (d.getInt("d") == today) "HEUTE" else date.format(DateTimeFormatter.ofPattern("EEEE, dd.MM.", java.util.Locale.GERMAN)).uppercase()),
-                color = Color(0xFF9A94AD), fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp),
+                color = Color(0xFF8A8A8A), fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp),
             )
             val ls = d.getJSONArray("l")
             for (k in 0 until ls.length()) {
                 val l = ls.getJSONObject(k)
                 val st = l.getString("st")
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF24232C)).padding(12.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF141414)).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(4.dp, 34.dp).clip(RoundedCornerShape(2.dp)).background(statusColor(st)))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.width(52.dp)) {
                         Text(hhmm(l.getInt("s")), color = Color.White, fontSize = 13.sp)
-                        Text(hhmm(l.getInt("e")), color = Color(0xFF6F6A85), fontSize = 11.sp)
+                        Text(hhmm(l.getInt("e")), color = Color(0xFF4A4A4A), fontSize = 11.sp)
                     }
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -171,11 +171,11 @@ fun UntisSheet() {
                             textDecoration = if (st == "entfall") TextDecoration.LineThrough else null,
                         )
                         val sub = listOf(l.optString("ro"), l.optString("te"), statusText(st), l.optString("info")).filter { it.isNotBlank() }.joinToString(" · ")
-                        if (sub.isNotEmpty()) Text(sub, color = if (st == "ok") Color(0xFF9A94AD) else statusColor(st), fontSize = 12.sp)
+                        if (sub.isNotEmpty()) Text(sub, color = if (st == "ok") Color(0xFF8A8A8A) else statusColor(st), fontSize = 12.sp)
                     }
                 }
             }
-            if (ls.length() == 0) Text("Kein Unterricht", color = Color(0xFF9A94AD), fontSize = 13.sp)
+            if (ls.length() == 0) Text("Kein Unterricht", color = Color(0xFF8A8A8A), fontSize = 13.sp)
         }
     }
 }

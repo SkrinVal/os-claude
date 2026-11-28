@@ -36,15 +36,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val PcBlue = Color(0xFFB5C4E8)
+private val PcBlue = Color(0xFFFF5A1F)
 
 @Composable
 private fun PcBtn(label: String, modifier: Modifier = Modifier, strong: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier.height(44.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (strong) PcBlue else Color(0xFF2A2833)).clickable(onClick = onClick),
+            .background(if (strong) PcBlue else Color(0xFF181818)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (strong) Color(0xFF15121F) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(label, color = if (strong) Color(0xFF000000) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable
@@ -62,7 +62,7 @@ fun PcSheet() {
     Text("PC", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
     Text(
         "Auf dem PC läuft das Programm „Orbit PC“. Es zeigt Kopplungscode und IP-Adresse. Handy und PC im selben WLAN.",
-        color = Color(0xFF9A94AD), fontSize = 12.sp,
+        color = Color(0xFF8A8A8A), fontSize = 12.sp,
     )
     Text(PcLink.status, color = if (PcLink.connected) Color(0xFF6BE3A0) else Color(0xFFFFD98A), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 
@@ -79,11 +79,11 @@ fun PcSheet() {
     }
     found.forEach { (ip, name) ->
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF24232C)).clickable { host = ip; PcLink.name = name }
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF141414)).clickable { host = ip; PcLink.name = name }
                 .padding(12.dp),
         ) { Text("$name · $ip", color = Color.White, fontSize = 14.sp) }
     }
-    val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PcBlue, unfocusedBorderColor = Color(0xFF3A3846), focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+    val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PcBlue, unfocusedBorderColor = Color(0xFF2C2C2C), focusedTextColor = Color.White, unfocusedTextColor = Color.White)
     OutlinedTextField(host, { host = it }, label = { Text("IP-Adresse") }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(
         code, { code = it.filter(Char::isDigit).take(6) }, label = { Text("Kopplungscode") }, singleLine = true, colors = fieldColors,
@@ -93,9 +93,9 @@ fun PcSheet() {
         PcLink.save(ctx, host, code)
         PcLink.send("PING") { ok, msg -> info = if (ok) "Verbunden: " + msg.removePrefix("PONG ") else msg }
     }
-    if (info.isNotEmpty()) Text(info, color = Color(0xFF9A94AD), fontSize = 12.sp)
+    if (info.isNotEmpty()) Text(info, color = Color(0xFF8A8A8A), fontSize = 12.sp)
 
-    Text("TOUCHPAD", color = Color(0xFF9A94AD), fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+    Text("TOUCHPAD", color = Color(0xFF8A8A8A), fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
     Touchpad()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PcBtn("Links", Modifier.weight(1f)) { PcLink.send("CLICK left") }
@@ -147,7 +147,7 @@ private fun Touchpad() {
     var accY by remember { mutableFloatStateOf(0f) }
     var last by remember { mutableStateOf(0L) }
     Box(
-        Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF1E1D25))
+        Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF0C0C0C))
             .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(22.dp))
             .pointerInput(Unit) {
                 detectTapGestures(
@@ -176,8 +176,8 @@ private fun Touchpad() {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Wischen bewegt die Maus", color = Color(0xFF6F6A85), fontSize = 12.sp)
-            Text("Tippen = Klick · Halten = Rechtsklick", color = Color(0xFF6F6A85), fontSize = 11.sp)
+            Text("Wischen bewegt die Maus", color = Color(0xFF4A4A4A), fontSize = 12.sp)
+            Text("Tippen = Klick · Halten = Rechtsklick", color = Color(0xFF4A4A4A), fontSize = 11.sp)
         }
     }
 }
