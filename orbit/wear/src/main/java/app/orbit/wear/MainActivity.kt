@@ -39,5 +39,17 @@ fun OrbitApp() {
         composable("control") { ControlScreen() }
         composable("calc") { CalcScreen() }
         composable("formulas") { FormulasScreen() }
+        composable("voice") { VoiceScreen(open) }
+        composable("timer") { TimerScreen() }
+        composable("talk") { TalkScreen() }
+        composable("teams") { TeamsScreen() }
+        composable("split") { SplitScreen() }
+        composable("compass") { CompassScreen() }
+        composable("level") { LevelScreen() }
+        composable("noise") { NoiseScreen() }
+        composable("metro") { MetronomeScreen() }
+        composable("hiit") { HiitScreen() }
+        composable("mathq") { MathQuizScreen() }
+        composable("capitals") { CapitalsScreen() }
     }
 }

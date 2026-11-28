@@ -70,6 +70,7 @@ object Data {
     var focusDone by mutableIntStateOf(0)
     var breaths by mutableIntStateOf(0)
     var counter by mutableIntStateOf(0)
+    var gridView by mutableStateOf(true)
     val habits = mutableStateListOf(false, false, false, false)
 
     private fun today() = LocalDate.now().toString()
@@ -83,6 +84,7 @@ object Data {
         breaths = if (same) p.getInt("breaths", 0) else 0
         waterGoal = p.getInt("goal", 8)
         counter = p.getInt("counter", 0)
+        gridView = p.getBoolean("grid", true)
         HABITS.indices.forEach { habits[it] = same && p.getBoolean("h$it", false) }
     }
 
@@ -94,6 +96,7 @@ object Data {
         e.putInt("breaths", breaths)
         e.putInt("goal", waterGoal)
         e.putInt("counter", counter)
+        e.putBoolean("grid", gridView)
         HABITS.indices.forEach { e.putBoolean("h$it", habits[it]) }
         e.apply()
     }

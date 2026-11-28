@@ -227,8 +227,18 @@ fun ListScreen(title: String, content: ScalingLazyListScope.() -> Unit) {
             }
             content()
         }
+        TopScrim()
         CurvedTime()
     }
+}
+
+/** Schwarzer Verlauf oben, damit Listeninhalt nicht unter der Uhrzeit durchscheint. */
+@Composable
+fun TopScrim() {
+    Box(
+        Modifier.fillMaxWidth().height(34.dp)
+            .background(Brush.verticalGradient(listOf(Color.Black, Color.Black, Color.Transparent))),
+    )
 }
 
 @Composable
