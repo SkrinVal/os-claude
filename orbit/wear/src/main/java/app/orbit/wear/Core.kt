@@ -171,7 +171,8 @@ object PhoneLink {
                 val bm = ctx.getSystemService(BatteryManager::class.java)
                 val p = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
                 val c = if (bm?.isCharging == true) 1 else 0
-                Wearable.getMessageClient(ctx).sendMessage(source, "/orbit/watch/state", "$p;$c".toByteArray())
+                val v = ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode
+                Wearable.getMessageClient(ctx).sendMessage(source, "/orbit/watch/state", "$p;$c;$v".toByteArray())
             }
             "/orbit/find_watch" -> ctx.buzz(700, 300, 700, 300, 700, 300, 700)
             "/orbit/find_phone/stopped" -> ringing = false

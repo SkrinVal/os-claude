@@ -54,6 +54,10 @@ class PhoneListener : WearableListenerService() {
                 else if (!openCameraForWatch(this)) reply(event, "/orbit/cam/info", "needtap")
             }
             "/orbit/cam/cmd" -> CamBus.handler?.invoke(data)
+            "/orbit/update/state" -> {
+                Updater.status = data
+                if (data.startsWith("Uhr aktualisiert")) Feed.add(this, data)
+            }
             "/orbit/tt/get" -> {
                 Untis.load(this)
                 val src = event.sourceNodeId
@@ -96,6 +100,7 @@ class PhoneListener : WearableListenerService() {
                 val p = data.split(";")
                 WatchInfo.pct = p.getOrNull(0)?.toIntOrNull() ?: -1
                 WatchInfo.charging = p.getOrNull(1) == "1"
+                p.getOrNull(2)?.toIntOrNull()?.let { WatchInfo.version = it }
             }
         }
     }

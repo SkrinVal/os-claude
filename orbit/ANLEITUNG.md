@@ -35,3 +35,12 @@ Schulmodus auf dem Handy: Kachel antippen → Zeiten pro Wochentag. Er startet 2
 Während er läuft, sind auch Wecker stumm.
 
 Noch nicht in der echten App, nur im Mockup: PC-Steuerung, WebUntis-Stundenplan, Latein, Handy-Bildschirm auf der Uhr.
+
+## Automatische Updates (ab 0.5)
+Voraussetzung, einmalig: GitHub-Geheimnis `ORBIT_KEYSTORE` (Settings → Secrets and variables → Actions) mit dem Inhalt von `ORBIT_KEYSTORE.txt`.
+Dann legt jeder Build die Apps unter Releases → „orbit-latest“ ab.
+
+- Die Handy-App sieht alle 6 Stunden und beim Öffnen nach. Gibt es eine neue Version: Mitteilung „Orbit-Update bereit“ oder grüne Kachel oben.
+- Ein Tipp: Die Uhr-App geht per Funk an die Uhr und installiert sich dort, danach die Handy-App.
+- Einmalig in Orbit → Einrichtung „Updates installieren“ erlauben.
+- Klappt die Installation auf der Uhr nicht (manche Wear-OS-Versionen erlauben das nicht), bleibt `orbit-uhr-update.bat` am PC als Ersatz.

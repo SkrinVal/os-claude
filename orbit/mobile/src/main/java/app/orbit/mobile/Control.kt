@@ -211,6 +211,7 @@ object WatchInfo {
     var name by mutableStateOf<String?>(null)
     var pct by mutableIntStateOf(-1)
     var charging by mutableStateOf(false)
+    var version by mutableIntStateOf(0)
 }
 
 /** Schickt den aktuellen Handy-Zustand an alle verbundenen Uhren. */

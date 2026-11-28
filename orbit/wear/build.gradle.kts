@@ -12,8 +12,8 @@ android {
         applicationId = "app.orbit"
         minSdk = 30
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
+        versionName = "0.5." + (System.getenv("GITHUB_RUN_NUMBER") ?: "lokal")
     }
     // Fester Schlüssel aus dem GitHub-Geheimnis ORBIT_KEYSTORE, damit Updates ohne Neuinstallation gehen.
     val ks = System.getenv("ORBIT_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }

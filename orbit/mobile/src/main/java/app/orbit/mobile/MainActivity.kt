@@ -132,6 +132,9 @@ class MainActivity : ComponentActivity() {
         PcLink.load(this)
         SchoolPlan.reschedule(this)
         Untis.load(this)
+        Updater.load(this)
+        Updater.schedule(this)
+        Thread { Updater.check(this, notify = false) }.start()
         handleLink(intent)
         intent?.getStringExtra("sheet")?.let { OpenSheet.name = it }
         setContent {
@@ -359,6 +362,24 @@ fun OrbitHome() {
                     )
                 }
                 OrbitLogo(48.dp)
+            }
+
+            if (Updater.anyUpdate(ctx) || Updater.busy) {
+                Tile(Mint, Modifier.fillMaxWidth(), onClick = { if (!Updater.busy) Updater.runUpdate(ctx) }) {
+                    Kicker("Update", Mint)
+                    Text(
+                        if (Updater.busy) "Wird installiert …" else "Version ${Updater.latestName} installieren",
+                        color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                    )
+                    Sub(
+                        Updater.status.ifEmpty {
+                            listOfNotNull(
+                                if (Updater.phoneBehind(ctx)) "Handy" else null,
+                                if (Updater.watchBehind()) "Uhr" else null,
+                            ).joinToString(" und ") + " · tippen"
+                        },
+                    )
+                }
             }
 
             // Uhr-Bereich
@@ -658,6 +679,11 @@ private fun setupItems(ctx: Context, st: PState, askNotif: () -> Unit = {}, askC
             "Damit Tipps auf dem gespiegelten Bildschirm am Handy ankommen. Bedienungshilfen → Installierte Apps. Ist der Schalter gesperrt: App-Info → ⋮ → „Eingeschränkte Einstellungen zulassen“.",
             OrbitAccess.enabled(ctx),
         ) { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+        SetupItem(
+            "Updates installieren",
+            "Damit Orbit sich und die Uhr-App selbst aktualisiert: „Unbekannte Apps installieren“ für Orbit erlauben.",
+            Updater.canInstall(ctx),
+        ) { open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkg)) },
         SetupItem("Über anderen Apps einblenden", "Damit die Uhr Kamera und Bildschirm starten kann, auch wenn Orbit geschlossen ist.", st.popup) {
             open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg))
         },

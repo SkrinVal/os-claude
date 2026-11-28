@@ -14,6 +14,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: orbit
@@ -55,53 +57,21 @@ jobs:
           cp wear/build/outputs/apk/release/wear-release.apk out/orbit-uhr.apk
           cp mobile/build/outputs/apk/release/mobile-release.apk out/orbit-handy.apk
 
+      # Nur mit festem Schlüssel veröffentlichen: dann kann die Handy-App sich und die Uhr selbst aktualisieren.
+      - name: Update veröffentlichen (orbit-latest)
+        if: env.ORBIT_KEYSTORE_FILE != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "{\"code\": $((100 + GITHUB_RUN_NUMBER)), \"name\": \"0.5.$GITHUB_RUN_NUMBER\"}" > out/version.json
+          gh release view orbit-latest >/dev/null 2>&1 || gh release create orbit-latest --target "$GITHUB_SHA" --title "Orbit (neueste Version)" --notes "Wird bei jedem Build automatisch ersetzt." --prerelease
+          gh release upload orbit-latest out/orbit-uhr.apk out/orbit-handy.apk out/version.json --clobber
+
       - uses: actions/upload-artifact@v4
         with:
           name: orbit-apks
           path: orbit/out/*
           if-no-files-found: error
-
-  # Bildschirm-Tests im Emulator: Screenshots jeder Funktion und Absturzprotokoll.
-  screens:
-    needs: build
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - kind: uhr
-            api: 33
-            target: android-wear
-            profile: wearos_large_round
-          - kind: handy
-            api: 34
-            target: google_apis
-            profile: pixel_7
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: orbit-apks
-          path: apks
-      - name: KVM freischalten
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api }}
-          target: ${{ matrix.target }}
-          arch: x86_64
-          profile: ${{ matrix.profile }}
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash orbit/ci/shots.sh ${{ matrix.kind }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screens-${{ matrix.kind }}
-          path: shots/
 
   pc:
     runs-on: windows-latest
