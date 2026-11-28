@@ -31,9 +31,9 @@ class MainActivity : ComponentActivity() {
 fun OrbitApp(route: String? = null) {
     val nav = rememberSwipeDismissableNavController()
     val open: (String) -> Unit = { nav.navigate(it) }
-    androidx.compose.runtime.LaunchedEffect(route) { if (route != null && route != "home") runCatching { nav.navigate(route) } }
-    SwipeDismissableNavHost(navController = nav, startDestination = "home") {
-        composable("home") { Home(open) }
+    androidx.compose.runtime.LaunchedEffect(route) { if (route != null && route != "apps") runCatching { nav.navigate(route) } }
+    // Orbit startet direkt in der App-Übersicht. Das echte Zifferblatt der Uhr bleibt das Zifferblatt.
+    SwipeDismissableNavHost(navController = nav, startDestination = "apps") {
         composable("apps") { Apps(open) }
         composable("stopwatch") { StopwatchScreen() }
         composable("focus") { FocusScreen() }
