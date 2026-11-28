@@ -36,7 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val PcBlue = Color(0xFFFF5A1F)
+private val PcBlue = Color(0xFF6CB8FF)
 
 @Composable
 private fun PcBtn(label: String, modifier: Modifier = Modifier, strong: Boolean = false, onClick: () -> Unit) {

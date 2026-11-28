@@ -37,7 +37,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val UGold = Color(0xFFFF5A1F)
+private val UGold = Color(0xFF6CB8FF)
 
 fun statusColor(st: String) = when (st) {
     "entfall" -> Color(0xFFFF8A80)

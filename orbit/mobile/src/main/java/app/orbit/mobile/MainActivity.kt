@@ -49,6 +49,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -118,7 +119,7 @@ import java.time.format.DateTimeFormatter
 private val Bg = Color(0xFF000000)
 private val Ink = Color(0xFF000000)
 private val Dim = Color(0xFF8A8A8A)
-private val Lav = Color(0xFFFF5A1F)
+private val Lav = Color(0xFF6CB8FF)
 private val Mint = Color(0xFF9BE15D)
 private val Peach = Color(0xFFFFCFA8)
 private val Gold = Color(0xFFFFD98A)
@@ -130,7 +131,7 @@ private val Crit = Color(0xFFFF8A80)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         Feed.load(this)
         PcLink.load(this)
         SchoolPlan.reschedule(this)
@@ -342,129 +343,146 @@ fun OrbitHome() {
 
     val openSetup = setupItems(ctx, st).count { !it.ok }
 
-    Box(Modifier.fillMaxSize().background(OD.Black)) {
+    Box(Modifier.fillMaxSize().background(OA.Ground)) {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 40.dp),
+                .padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Kopf: Wortmarke in Punktmatrix, Datum und Zeit
-            Row(Modifier.fillMaxWidth().padding(top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                DotText("ORBIT", 4.dp, OD.Text)
-                Spacer(Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.End) {
-                    Mono(LocalDate.now().format(DateTimeFormatter.ofPattern("EE dd.MM.", Locale.GERMAN)), OD.Dim, 10.sp)
-                    Mono(now.format(DateTimeFormatter.ofPattern("HH:mm")), OD.Text, 12.sp)
+            // Kopf
+            Row(Modifier.fillMaxWidth().padding(top = 18.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("orbit", color = OA.Ink, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.3).sp, modifier = Modifier.weight(1f))
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).background(OA.Ink).clickable { sheet = "setup" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Einrichtung", tint = Color.White, modifier = Modifier.size(20.dp))
+                    if (openSetup > 0) Box(Modifier.align(Alignment.TopEnd).size(12.dp).clip(CircleShape).background(OA.Sky))
                 }
-            }
-            Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(if (WatchInfo.name != null) OD.Signal else OD.Faint))
-                Spacer(Modifier.width(8.dp))
-                Mono(WatchInfo.name?.let { "Verbunden · $it" } ?: "Keine Uhr verbunden", if (WatchInfo.name != null) OD.Text else OD.Dim, 10.sp)
             }
 
             if (Updater.anyUpdate(ctx) || Updater.busy) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 18.dp).clip(RoundedCornerShape(18.dp))
-                        .border(1.dp, OD.Signal, RoundedCornerShape(18.dp))
-                        .clickable { if (!Updater.busy) Updater.runUpdate(ctx) }.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Mono("Update " + Updater.latestName, OD.Signal, 10.sp)
-                        Text(
-                            if (Updater.busy) "Wird installiert" else "Jetzt aktualisieren",
-                            color = OD.Text, fontSize = 18.sp, fontWeight = FontWeight.Medium,
-                        )
-                        if (Updater.status.isNotEmpty()) Mono(Updater.status, OD.Dim, 9.sp)
+                ARow(Icons.Filled.CheckCircle, "Update " + Updater.latestName, if (Updater.busy) "Wird installiert" else "Jetzt aktualisieren", onClick = { if (!Updater.busy) Updater.runUpdate(ctx) }) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(OA.Sky))
+                }
+                if (Updater.status.isNotEmpty()) Text(Updater.status, color = OA.Sub, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+            }
+
+            // Uhr
+            ACard(radius = 32.dp) {
+                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(128.dp).clip(CircleShape).background(Color(0xFF2A2A2A)).padding(6.dp).clip(CircleShape).background(Color.Black),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EE dd", Locale.GERMAN)).uppercase(), color = Color(0xFF8CC8FF), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+                            Box(Modifier.width(46.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF333333))) {
+                                Box(Modifier.width((46 * (WatchInfo.pct.coerceIn(0, 100)) / 100).dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(OA.Sky))
+                            }
+                        }
                     }
-                    Text("→", color = OD.Signal, fontSize = 22.sp)
+                    Spacer(Modifier.width(16.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(WatchInfo.name ?: "Pixel Watch", color = OA.Sub, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(if (WatchInfo.pct >= 0) "${WatchInfo.pct}" else "–", color = OA.Ink, fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-2).sp, lineHeight = 46.sp)
+                            if (WatchInfo.pct >= 0) Text("%", color = OA.Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(bottom = 6.dp))
+                        }
+                        Text(
+                            if (WatchInfo.name != null) (if (WatchInfo.charging) "verbunden · lädt" else "verbunden") else "nicht verbunden",
+                            color = if (WatchInfo.name != null) OA.Ok else OA.Sub, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        )
+                        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            APill("Suchen", true) {
+                                scope.launch { toast = if (sendToWatch(ctx, "/orbit/find_watch")) "Uhr vibriert" else "Uhr nicht erreichbar" }
+                            }
+                            APill("Kamera", false) { ctx.startActivity(Intent(ctx, CameraActivity::class.java).putExtra("local", true)) }
+                        }
+                    }
                 }
             }
 
-            // Umlaufbahnen: Handy innen, Uhr außen
-            Box(Modifier.fillMaxWidth().padding(top = 10.dp).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                OrbitDiagram(st.bat, WatchInfo.pct, st.chg, Modifier.fillMaxSize())
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Mono(if (st.chg) "Galaxy · lädt" else "Galaxy", OD.Dim, 10.sp)
-                    Spacer(Modifier.height(10.dp))
-                    DotText("${st.bat}%", 7.dp, if (st.bat in 0..20) OD.Warn else OD.Text)
-                    Spacer(Modifier.height(12.dp))
-                    Mono(
-                        if (WatchInfo.pct >= 0) "Uhr ${WatchInfo.pct}%" + (if (WatchInfo.charging) " · lädt" else "") else "Uhr –",
-                        OD.Dim, 10.sp,
-                    )
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(OD.Signal))
-                    Spacer(Modifier.width(6.dp))
-                    Mono("Handy", OD.Dim, 9.sp)
-                    Spacer(Modifier.width(18.dp))
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(OD.Text))
-                    Spacer(Modifier.width(6.dp))
-                    Mono("Uhr", OD.Dim, 9.sp)
-                }
-            }
-
-            // Instrumente
-            SectionHead("Schalter")
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Schalter
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val m = Modifier.weight(1f)
-                InstrumentButton("Licht", if (st.torch) "an" else "aus", Icons.Filled.FlashlightOn, st.torch, m) { act(if (st.torch) "torch:off" else "torch:on") }
-                InstrumentButton(
-                    "Ton", when (st.ringer) { "silent" -> "lautlos"; "vibrate" -> "vibration"; else -> "laut" },
+                AToggle("Licht", Icons.Filled.FlashlightOn, st.torch, Color(0xFFFFD24A), m) { act(if (st.torch) "torch:off" else "torch:on") }
+                AToggle(
+                    when (st.ringer) { "silent" -> "Lautlos"; "vibrate" -> "Vibration"; else -> "Laut" },
                     when (st.ringer) { "silent" -> Icons.Filled.NotificationsOff; "vibrate" -> Icons.Filled.Vibration; else -> Icons.Filled.NotificationsActive },
-                    st.ringer != "normal", m,
+                    st.ringer != "normal", Color.White, m,
                 ) { act("ringer:" + when (st.ringer) { "normal" -> "vibrate"; "vibrate" -> "silent"; else -> "normal" }) }
-                InstrumentButton("Ruhe", if (st.dnd) "an" else "aus", Icons.Filled.DoNotDisturbOn, st.dnd, m) { act(if (st.dnd) "dnd:off" else "dnd:on") }
-                InstrumentButton("Schule", if (st.school) "aktiv" else "aus", Icons.Filled.School, st.school, m) { act(if (st.school) "school:off" else "school:on") }
+                AToggle("Ruhe", Icons.Filled.DoNotDisturbOn, st.dnd, OA.Sky, m) { act(if (st.dnd) "dnd:off" else "dnd:on") }
+                AToggle("Schule", Icons.Filled.School, st.school, OA.Sky, m) { act(if (st.school) "school:off" else "school:on") }
             }
 
-            // Musik als Leiste
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(20.dp)).background(OD.Card)
-                    .border(1.dp, OD.Line, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // Galaxy und Kamera
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ACard(Modifier.weight(1f).height(176.dp), radius = 30.dp, color = OA.Sky) {
+                    Column(Modifier.padding(18.dp).fillMaxWidth().height(140.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                        Text("Galaxy", color = OA.SkyInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Column {
+                            Text("${st.bat}", color = OA.SkyInk, fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-4).sp, lineHeight = 68.sp)
+                            Text(if (st.chg) "Prozent · lädt" else "Prozent", color = OA.SkyInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                ACard(Modifier.weight(1f).height(176.dp), radius = 30.dp, color = OA.Ink, onClick = {
+                    ctx.startActivity(Intent(ctx, CameraActivity::class.java).putExtra("local", true))
+                }) {
+                    Box(Modifier.padding(18.dp).fillMaxWidth().height(140.dp)) {
+                        Text("Fernauslöser", color = Color(0xFFA9A9A9), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Box(Modifier.align(Alignment.Center).size(70.dp, 54.dp).border(2.dp, Color(0xFF3A3A3A), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(18.dp).border(2.dp, Color(0xFFFFD24A), CircleShape))
+                        }
+                        Text("Kamera", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart))
+                    }
+                }
+            }
+
+            // Stundenplan
+            val ln = lessonNow()
+            ARow(
+                Icons.Filled.CalendarMonth,
+                ln?.first ?: "Stundenplan",
+                ln?.second ?: if (Untis.configured(ctx)) "Kein Unterricht mehr" else "WebUntis einrichten",
+                onClick = { sheet = "untis" },
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Musik", color = OD.Text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    Mono((if (st.music) "läuft" else "pausiert") + " · vol ${st.vol}/${st.volMax}", OD.Dim, 9.sp)
-                }
+                if (ln != null) Text(ln.third, color = OA.SkyText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+
+            // Schulmodus
+            ARow(Icons.Filled.School, "Schulmodus", if (st.school) "An · nichts klingelt" else schoolLine(ctx), onClick = { sheet = "school" }) {
+                OSwitch(st.school) { act(if (it) "school:on" else "school:off") }
+            }
+
+            // Musik
+            ARow(Icons.Filled.MusicNote, if (st.music) "Musik läuft" else "Musik", "Lautstärke ${st.vol}/${st.volMax}") {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RoundIcon(Icons.AutoMirrored.Filled.VolumeDown, "Leiser") { act("media:voldown") }
-                    RoundIcon(Icons.Filled.SkipPrevious, "Zurück") { act("media:prev") }
-                    RoundIcon(if (st.music) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Start oder Pause", accent = true) { act("media:toggle") }
-                    RoundIcon(Icons.Filled.SkipNext, "Weiter") { act("media:next") }
-                    RoundIcon(Icons.AutoMirrored.Filled.VolumeUp, "Lauter") { act("media:volup") }
+                    ARound(Icons.Filled.SkipPrevious, "Zurück") { act("media:prev") }
+                    ARound(if (st.music) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Start oder Pause", dark = true) { act("media:toggle") }
+                    ARound(Icons.Filled.SkipNext, "Weiter") { act("media:next") }
                 }
             }
 
-            // Module
-            SectionHead("Module")
-            ModuleRow(1, "Kamera", if (st.popup) "Fernauslöser für die Uhr" else "Start von der Uhr: Einrichtung", onClick = {
-                ctx.startActivity(Intent(ctx, CameraActivity::class.java).putExtra("local", true))
-            })
-            ModuleRow(2, "Schulmodus", schoolLine(ctx), if (st.school) OD.Signal else OD.Dim, onClick = { sheet = "school" })
-            ModuleRow(3, "Stundenplan", Untis.status.ifEmpty { if (Untis.configured(ctx)) "WebUntis verbunden" else "WebUntis einrichten" }, onClick = { sheet = "untis" })
-            ModuleRow(4, "PC", PcLink.status, if (PcLink.connected) OD.Ok else OD.Dim, onClick = { sheet = "pc" })
-            ModuleRow(5, "Uhr suchen", "Uhr vibriert", onClick = {
-                scope.launch { toast = if (sendToWatch(ctx, "/orbit/find_watch")) "Uhr vibriert" else "Uhr nicht erreichbar" }
-            })
-            ModuleRow(
-                6, "Einrichtung",
-                if (openSetup == 0) "Alles erlaubt" else "$openSetup offen",
-                if (openSetup == 0) OD.Ok else OD.Signal, onClick = { sheet = "setup" },
-            )
-            ModuleRow(7, "Verlauf", Feed.items.firstOrNull() ?: "Noch nichts passiert", onClick = { sheet = "feed" })
+            // PC
+            ARow(Icons.Filled.Computer, "PC", PcLink.status, onClick = { sheet = "pc" }) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = OA.Ink)
+            }
 
-            Mono("Orbit " + Updater.ownName(ctx), OD.Faint, 9.sp, Modifier.padding(top = 28.dp))
+            // Verlauf
+            ARow(Icons.Filled.History, "Verlauf", Feed.items.firstOrNull()?.drop(7) ?: "Noch nichts passiert", onClick = { sheet = "feed" }) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = OA.Ink)
+            }
+
+            Text("Orbit " + Updater.ownName(ctx), color = Color(0xFF9A9A9A), fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp, top = 6.dp))
         }
 
         AnimatedVisibility(toast.isNotEmpty(), Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(20.dp), enter = fadeIn(), exit = fadeOut()) {
             Text(
-                toast, color = OD.Black, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(OD.Text).padding(horizontal = 16.dp, vertical = 12.dp),
+                toast, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(OA.Ink).padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
     }
