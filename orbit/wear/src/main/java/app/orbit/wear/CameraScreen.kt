@@ -51,6 +51,17 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import java.io.BufferedInputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -66,6 +77,10 @@ object CamLink {
     var shots by mutableIntStateOf(0)
     var flash by mutableStateOf(false)
     var front by mutableStateOf(false)
+    var host by mutableStateOf<String?>(null)
+    var port by mutableIntStateOf(0)
+    var token = ""
+    var wifi by mutableStateOf(false)
 
     fun onInfo(s: String) {
         val p = s.split(';')
@@ -73,6 +88,11 @@ object CamLink {
         if (p.size >= 3) {
             front = p[1] == "1"
             flash = p[2] == "1"
+        }
+        if (p.size >= 6 && p[3].isNotEmpty() && (p[4].toIntOrNull() ?: 0) > 0) {
+            token = p[5]
+            port = p[4].toInt()
+            host = p[3]
         }
     }
 }
@@ -117,6 +137,7 @@ fun CameraScreen() {
         mc.addListener(l)
         CamLink.frame = null
         CamLink.info = ""
+        CamLink.host = null
         val app = ctx.applicationContext
         onDispose {
             mc.removeListener(l)
@@ -130,6 +151,49 @@ fun CameraScreen() {
         while (true) {
             delay(4000)
             PhoneLink.send(ctx, "/orbit/cam/cmd", "ping")
+        }
+    }
+    // Schneller Weg: WLAN der Uhr anfordern und Bilder direkt vom Handy lesen.
+    LaunchedEffect(CamLink.host, CamLink.port) {
+        val host = CamLink.host ?: return@LaunchedEffect
+        val port = CamLink.port
+        val tok = CamLink.token
+        val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return@LaunchedEffect
+        val sockRef = AtomicReference<Socket?>(null)
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                Thread {
+                    runCatching {
+                        val sock = network.socketFactory.createSocket()
+                        sockRef.set(sock)
+                        sock.tcpNoDelay = true
+                        sock.connect(InetSocketAddress(host, port), 3000)
+                        val out = DataOutputStream(sock.getOutputStream())
+                        out.writeUTF(tok)
+                        out.flush()
+                        val inp = DataInputStream(BufferedInputStream(sock.getInputStream(), 128 * 1024))
+                        main.post { CamLink.wifi = true }
+                        while (!sock.isClosed) {
+                            val len = inp.readInt()
+                            if (len <= 0 || len > 2_000_000) break
+                            val b = ByteArray(len)
+                            inp.readFully(b)
+                            BitmapFactory.decodeByteArray(b, 0, len)?.let { bm -> val img = bm.asImageBitmap(); main.post { CamLink.frame = img } }
+                        }
+                    }
+                    main.post { CamLink.wifi = false }
+                }.start()
+            }
+        }
+        val req = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        runCatching { cm.requestNetwork(req, cb) }
+        try {
+            awaitCancellation()
+        } finally {
+            runCatching { sockRef.get()?.close() }
+            runCatching { cm.unregisterNetworkCallback(cb) }
+            CamLink.wifi = false
         }
     }
     LaunchedEffect(Unit) {
@@ -208,7 +272,7 @@ fun CameraScreen() {
         }
 
         Text(
-            String.format(Locale.GERMAN, "%.1f×", zoom) + if (CamLink.shots > 0) " · ${CamLink.shots}" else "",
+            String.format(Locale.GERMAN, "%.1f×", zoom) + (if (CamLink.wifi) " · WLAN" else "") + if (CamLink.shots > 0) " · ${CamLink.shots}" else "",
             color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 20.dp)
                 .clip(RoundedCornerShape(50)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 3.dp),

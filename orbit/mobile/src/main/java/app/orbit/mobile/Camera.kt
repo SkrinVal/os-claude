@@ -70,7 +70,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.google.android.gms.wearable.Wearable
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.net.Inet4Address
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
@@ -157,6 +167,7 @@ class CameraActivity : ComponentActivity() {
         main.removeCallbacks(watchdog)
         if (CamBus.handler === myHandler) CamBus.handler = null
         tell("/orbit/cam/info", "closed")
+        stopServer()
         exec.shutdown()
         super.onDestroy()
     }
@@ -193,6 +204,7 @@ class CameraActivity : ComponentActivity() {
                 tell("/orbit/cam/info", "fail")
             } else {
                 status = if (CamBus.watchNode != null) "Mit der Uhr verbunden" else "Bereit"
+                startServer()
                 info()
             }
         }, ContextCompat.getMainExecutor(this))
@@ -214,23 +226,106 @@ class CameraActivity : ComponentActivity() {
         return intArrayOf(x, y)
     }
 
-    /** Vorschaubild für die Uhr: quadratisch, 240 px, Ausschnitt nach Zoom und Verschiebung. */
+    /* ---------- Direkte WLAN-Verbindung zur Uhr: schnell, immer nur das neueste Bild ---------- */
+
+    private var server: ServerSocket? = null
+    @Volatile private var sockOut: DataOutputStream? = null
+    private val token = UUID.randomUUID().toString().replace("-", "").take(16)
+    private val latest = AtomicReference<ByteArray?>(null)
+    private val lock = Object()
+
+    private fun wifiIp(): String? {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return null
+        for (n in cm.allNetworks) {
+            val caps = cm.getNetworkCapabilities(n) ?: continue
+            if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue
+            val ip = cm.getLinkProperties(n)?.linkAddresses?.map { it.address }?.firstOrNull { it is Inet4Address }?.hostAddress
+            if (ip != null) return ip
+        }
+        return null
+    }
+
+    private fun startServer() {
+        if (server != null) return
+        Thread {
+            runCatching {
+                val ss = ServerSocket(0)
+                server = ss
+                main.post { info() }
+                while (!ss.isClosed) {
+                    val sock = ss.accept()
+                    sock.tcpNoDelay = true
+                    sock.soTimeout = 4000
+                    val ok = runCatching { DataInputStream(sock.getInputStream()).readUTF() == token }.getOrDefault(false)
+                    if (!ok) { runCatching { sock.close() }; continue }
+                    sock.soTimeout = 0
+                    val out = DataOutputStream(BufferedOutputStream(sock.getOutputStream(), 128 * 1024))
+                    sockOut?.let { runCatching { it.close() } }
+                    sockOut = out
+                    main.post { status = "Mit der Uhr verbunden · WLAN" }
+                    Thread { sendLoop(out, sock) }.start()
+                }
+            }
+        }.start()
+    }
+
+    private fun sendLoop(out: DataOutputStream, sock: Socket) {
+        try {
+            while (sockOut === out) {
+                val b = synchronized(lock) {
+                    if (latest.get() == null) lock.wait(500)
+                    latest.getAndSet(null)
+                } ?: continue
+                out.writeInt(b.size)
+                out.write(b)
+                out.flush()
+            }
+        } catch (e: Exception) {
+            // Uhr weg: zurück auf Bluetooth
+        } finally {
+            if (sockOut === out) sockOut = null
+            runCatching { sock.close() }
+        }
+    }
+
+    private fun stopServer() {
+        runCatching { server?.close() }
+        server = null
+        sockOut?.let { runCatching { it.close() } }
+        sockOut = null
+    }
+
+    /**
+     * Vorschaubild für die Uhr, Ausschnitt nach Zoom und Verschiebung.
+     * Über WLAN 320 px bis 30 Bilder/s, über Bluetooth 200 px und nie mehr als ein Bild unterwegs.
+     */
     private fun frame(img: ImageProxy) {
         try {
             val node = CamBus.watchNode ?: return
             val now = SystemClock.elapsedRealtime()
-            if (inFlight >= 2 || now - lastSend < 66) return
+            val wifi = sockOut != null
+            if (wifi) {
+                if (now - lastSend < 33) return
+            } else if (inFlight >= 1 || now - lastSend < 70) {
+                return
+            }
             val up = upright(img.toBitmap(), img.imageInfo.rotationDegrees, front)
             val side = (minOf(up.width, up.height) / zoom).toInt().coerceAtLeast(16)
             val r = region(up.width, up.height, side, side, false)
             val crop = Bitmap.createBitmap(up, r[0], r[1], side, side)
-            val out = Bitmap.createScaledBitmap(crop, 240, 240, true)
+            val px = if (wifi) 320 else 200
+            val outBmp = Bitmap.createScaledBitmap(crop, px, px, true)
             val bos = ByteArrayOutputStream()
-            out.compress(Bitmap.CompressFormat.JPEG, 55, bos)
-            inFlight++
+            outBmp.compress(Bitmap.CompressFormat.JPEG, if (wifi) 70 else 45, bos)
             lastSend = now
-            Wearable.getMessageClient(this).sendMessage(node, "/cam/frame", bos.toByteArray())
-                .addOnCompleteListener { inFlight = (inFlight - 1).coerceAtLeast(0) }
+            if (wifi) {
+                latest.set(bos.toByteArray())
+                synchronized(lock) { lock.notifyAll() }
+            } else {
+                inFlight++
+                Wearable.getMessageClient(this).sendMessage(node, "/cam/frame", bos.toByteArray())
+                    .addOnCompleteListener { inFlight = (inFlight - 1).coerceAtLeast(0) }
+            }
         } catch (e: Exception) {
             inFlight = 0
         } finally {
@@ -333,7 +428,10 @@ class CameraActivity : ComponentActivity() {
         info()
     }
 
-    private fun info() = tell("/orbit/cam/info", "ready;" + (if (front) 1 else 0) + ";" + (if (flash) 1 else 0))
+    private fun info() = tell(
+        "/orbit/cam/info",
+        "ready;" + (if (front) 1 else 0) + ";" + (if (flash) 1 else 0) + ";" + (wifiIp() ?: "") + ";" + (server?.localPort ?: 0) + ";" + token,
+    )
 
     private fun tell(path: String, data: String) {
         val n = CamBus.watchNode ?: return
