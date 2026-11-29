@@ -54,6 +54,7 @@ body {
   padding-block: 12px 24px;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
+* { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -101,7 +102,7 @@ button { cursor: pointer; }
   --size: min(calc(100vw - 32px - 30px - 400px), calc(100dvh - 190px), 760px);
   width: max(280px, var(--size)); aspect-ratio: 1; position: relative; border-radius: 4px; overflow: hidden;
   box-shadow: var(--shadow); user-select: none; -webkit-user-select: none; touch-action: none;
-  --l: #eeeed2; --d: #769656; --hl: rgba(255, 221, 0, .45); --sel: rgba(20, 150, 255, .35);
+  --l: #eeeed2; --d: #769656; --hl: rgba(255, 221, 0, .45); --sel: rgba(255, 214, 40, .5);
 }
 .sq { position: absolute; width: 12.5%; height: 12.5%; background: var(--l); }
 .sq.d { background: var(--d); }
@@ -123,7 +124,7 @@ button { cursor: pointer; }
 .mark.hover { box-shadow: inset 0 0 0 calc(var(--size) * .005) rgba(255,255,255,.75); background: rgba(255,255,255,.12); }
 .mark.circle { border: calc(var(--size) * .006) solid rgba(21, 120, 27, .8); border-radius: 50%; }
 .board.nodots .mark.dot::after, .board.nodots .mark.cap::after { display: none; }
-.pbox, .mnav { display: none; }
+.pbox, .mnav, .evalnum { display: none; }
 .avatar img, .avatar .gl { width: 86%; height: 86%; font-size: 22px; }
 .pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; background-size: 100% 100%; will-change: transform; z-index: 2; pointer-events: none; }
 .board { cursor: pointer; }
@@ -298,7 +299,12 @@ textarea { width: 100%; min-height: 64px; border: 1px solid var(--line); border-
   .player > div:nth-child(2) { grid-column: 2; grid-row: 1; }
   .captured { grid-column: 2; grid-row: 2; margin-left: 0; }
   .captured .diff { color: rgba(255,255,255,.75); }
-  .pbox { display: grid; place-items: center; grid-column: 3; grid-row: 1 / 3; min-width: 110px; height: 46px; padding: 0 16px; border-radius: 4px;
+  .player { grid-template-columns: 46px minmax(0, 1fr) auto auto; }
+  .evalnum { display: grid; place-items: center; grid-column: 3; grid-row: 1 / 3; height: 46px; min-width: 62px; padding: 0 10px; border-radius: 4px;
+    background: #f2f0eb; color: #222; font-family: var(--f-mono); font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .evalnum.neg { background: #1f2023; color: #f2f2f0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+  .pbox { min-width: 96px !important; }
+  .pbox { display: grid; place-items: center; grid-column: 4; grid-row: 1 / 3; min-width: 110px; height: 46px; padding: 0 16px; border-radius: 4px;
     background: rgba(30, 30, 30, .55); color: rgba(255,255,255,.62); font-family: var(--f-display); font-weight: 700; font-size: 19px; font-variant-numeric: tabular-nums; }
   .pbox.active { background: #fff; color: #222; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
   .board-wrap { grid-template-columns: 1fr; gap: 0; position: relative; }
@@ -405,6 +411,7 @@ textarea { width: 100%; min-height: 64px; border: 1px solid var(--line); border-
         <div class="tog"><div>Koordinaten</div><label class="switch"><input type="checkbox" id="optCoords"><span></span></label></div>
         <div class="tog"><div>Mögliche Züge zeigen</div><label class="switch"><input type="checkbox" id="optDots"><span></span></label></div>
         <div class="tog"><div>Letzten Zug markieren</div><label class="switch"><input type="checkbox" id="optLast"><span></span></label></div>
+        <div class="tog"><div>Bewertung als Zahl<small>Auf dem Handy neben deinem Namen, z. B. +1.2</small></div><label class="switch"><input type="checkbox" id="optEvalNum"><span></span></label></div>
         <div class="tog"><div>Bewertungssymbol auf dem Brett</div><label class="switch"><input type="checkbox" id="optBadge"><span></span></label></div>
         <div class="tog"><div>Animationen</div><label class="switch"><input type="checkbox" id="optAnim"><span></span></label></div>
         <div class="tog"><div>Töne</div><label class="switch"><input type="checkbox" id="optSound"><span></span></label></div>
@@ -428,7 +435,7 @@ textarea { width: 100%; min-height: 64px; border: 1px solid var(--line); border-
   <button type="button" id="mOpt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="1.6" fill="currentColor"/><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="5" cy="18" r="1.6" fill="currentColor"/><path d="M10 6h10M10 12h10M10 18h10"/></svg>Optionen</button>
   <button type="button" id="mNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Neu</button>
   <button type="button" id="mHint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 20h5"/></svg>Hinweis</button>
-  <button type="button" id="mAna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 11l2 2 3-4"/></svg>Analysieren</button>
+  <button type="button" id="mUndo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 4 11l5 5"/><path d="M4 11h10a6 6 0 0 1 0 12h-2"/></svg>Rücknahme</button>
   <button type="button" id="mPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button>
   <button type="button" id="mNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>Vor</button>
 </nav>
@@ -550,7 +557,7 @@ const SETS = [
 const DEFAULTS = {
   board: "himmel", set: "flach", custom: { l: "#eeeed2", d: "#769656" }, hl: "#ffdd00",
   coords: true, dots: true, last: true, badge: true, anim: true, sound: true, autoQ: false, volume: 0.85, rateSound: true,
-  lines: false, depth: "normal", theme: "system",
+  lines: false, depth: "normal", theme: "system", evalNum: true,
   setup: { mode: "bot", color: "w", elo: 1200, ratings: true, evalbar: true, assist: true },
 };
 function loadSettings() {
@@ -1073,7 +1080,15 @@ async function botMove() {
       } else if (res && res.bestmove && res.bestmove !== "(none)") choice = res.bestmove;
     }
   }
-  const minDelay = 350 + Math.random() * 450;
+  const myPly = G.plies[G.plies.length - 1];
+  if (G.ratings && engineOK && myPly && myPly.color === G.player) {
+    // Erst die Bewertung des eigenen Zugs zeigen, dann antwortet der Bot
+    const w0 = performance.now();
+    while (!myPly.cls && performance.now() - w0 < 3000 && tok === G.token) await new Promise(r => setTimeout(r, 50));
+    if (tok !== G.token) return;
+    await new Promise(r => setTimeout(r, 1100 + Math.random() * 400));
+  }
+  const minDelay = 700 + Math.random() * 500;
   const el2 = performance.now() - t0;
   if (el2 < minDelay) await new Promise(r => setTimeout(r, minDelay - el2));
   if (tok !== G.token || G.over) return;
@@ -1247,24 +1262,20 @@ function arrowSvg({ from, to, color }) {
   return `<polygon points="${pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}" fill="${color}"/>`;
 }
 function renderBoardBadge() {
-  boardEl.querySelectorAll(".badge").forEach(e => e.remove());
-  const lp = G.plies[G.view - 1];
-  if (!lp || !lp.cls || !S.badge) return;
-  if (!G.ratings && !G.reviewDone && !G.over) return;
-  const [x, y] = sqXY(lp.to);
-  const bx = (x + 1) * 12.5 - (x === 7 ? 2.8 : 0), by = y * 12.5 + (y === 0 ? 2.6 : 0);
-  const b = el("div", "badge" + (lp.fresh ? " fresh" : "")); b.style.left = bx + "%"; b.style.top = by + "%";
-  b.appendChild(clsIcon(lp.cls)); boardEl.appendChild(b);
-  if (lp.fresh && G.view === G.plies.length && (G.mode === "free" || lp.color === G.player)) {
-    // Kurzes Etikett über dem Feld, nur beim ersten Erscheinen
-    boardEl.querySelectorAll(".flabel").forEach(e => e.remove());
-    const f = el("div", "flabel", CLS[lp.cls].name + (CLS[lp.cls].sym ? " " + CLS[lp.cls].sym : ""));
-    f.style.background = `var(${CLS[lp.cls].c})`;
-    f.style.left = Math.min(86, Math.max(14, x * 12.5 + 6.25)) + "%"; f.style.top = Math.max(9, y * 12.5 - 0.5) + "%";
-    boardEl.appendChild(f); setTimeout(() => f.remove(), 2000);
-    if (lp.color === G.player || G.mode === "free") ratingSound(lp.cls);
+  boardEl.querySelectorAll(".badge, .flabel").forEach(e => e.remove());
+  if (!S.badge || (!G.ratings && !G.reviewDone && !G.over)) return;
+  const lp = G.plies[G.view - 1], pp = G.plies[G.view - 2];
+  const show = [];
+  if (pp && pp.cls && (!lp || lp.to !== pp.to)) show.push(pp); // vorheriger Zug bleibt sichtbar
+  if (lp && lp.cls) show.push(lp);
+  for (const p of show) {
+    const [x, y] = sqXY(p.to);
+    const bx = (x + 1) * 12.5 - (x === 7 ? 2.8 : 0), by = y * 12.5 + (y === 0 ? 2.6 : 0);
+    const b = el("div", "badge" + (p.fresh ? " fresh" : "")); b.style.left = bx + "%"; b.style.top = by + "%";
+    b.appendChild(clsIcon(p.cls)); boardEl.appendChild(b);
+    if (p.fresh && p === lp && G.view === G.plies.length && (G.mode === "free" || p.color === G.player)) ratingSound(p.cls);
+    p.fresh = false;
   }
-  lp.fresh = false;
 }
 
 function canMoveNow() {
@@ -1402,11 +1413,25 @@ function renderPlayers() {
     if (G.thinking && G.mode === "bot" && color !== G.player) boxTxt = "Denkt …";
     if (G.over) boxTxt = G.over.result === "1/2-1/2" ? "½" : ((G.over.result === "1-0") === (color === "w") ? "Sieg" : "Verloren");
     const pbox = el("div", "pbox" + (toMove ? " active" : ""), boxTxt);
-    box.append(av, nm, cap, pbox);
+    box.append(av, nm, cap);
+    if (box.id === "pBottom") { const en = el("div", "evalnum"); en.id = "evalNum"; box.appendChild(en); }
+    box.appendChild(pbox);
   };
   fill($("#pTop"), topColor); fill($("#pBottom"), bottomColor);
+  renderEvalNum();
+}
+function renderEvalNum() {
+  const n = $("#evalNum"); if (!n) return;
+  const show = (G.evalbar || G.over || G.mode === "free") && engineOK && S.evalNum;
+  const fen = fenAt(G.view); const r = POS.get(keyOf(fen));
+  if (!show || !r) { n.hidden = true; return; }
+  const sign = fen.split(" ")[1] === "w" ? 1 : -1;
+  const cpW = scoreCp(r.lines[0]) * sign;
+  n.hidden = false; n.textContent = fmtEval(r.lines[0], sign);
+  n.classList.toggle("neg", cpW < 0);
 }
 function renderEval() {
+  renderEvalNum();
   const bar = $("#evalbar");
   const show = G.evalbar || G.over || G.mode === "free";
   bar.classList.toggle("off", !show || !engineOK);
@@ -1452,7 +1477,9 @@ function renderCoach() {
   const icon = el("div", "icon"); const tx = el("div");
   const title = el("div", "ctitle"); const text = el("div", "ctext");
   tx.append(title, text); box.append(icon, tx);
-  const p = G.plies[G.view - 1];
+  let p = G.plies[G.view - 1];
+  // Gegen den Bot steht im Coach dein eigener letzter Zug
+  if (G.mode === "bot" && p && p.color !== G.player && G.view === G.plies.length && G.plies[G.view - 2]) p = G.plies[G.view - 2];
   const showCls = G.ratings || G.reviewDone || G.over;
   if (!engineOK && !G.plies.length) {
     icon.appendChild(clsIcon("forced")); title.textContent = "Engine lädt";
@@ -1543,6 +1570,7 @@ function renderStats() { statsInto($("#stats"), $("#accRow")); }
 function renderButtons() {
   const bot = G.mode === "bot";
   $("#actHint").disabled = G.over || (bot && !G.assist) || !engineOK;
+  $("#mUndo").classList.toggle("off", false);
   $("#actUndo").disabled = !G.plies.length || (bot && !G.assist) || !!G.over || (bot && !G.plies.some(p => p.color === G.player));
   $("#actDraw").disabled = !!G.over || !G.plies.length;
   $("#actResign").disabled = !!G.over || !G.plies.length;
@@ -1570,7 +1598,7 @@ const toPanel = (tab) => { switchTab(tab); document.querySelector(".panel").scro
 $("#mOpt").onclick = () => toPanel("design");
 $("#mNew").onclick = () => openSetup();
 $("#mHint").onclick = () => { if (!$("#actHint").disabled) $("#actHint").click(); else toast("Hinweise sind in dieser Runde aus"); };
-$("#mAna").onclick = () => toPanel("analysis");
+$("#mUndo").onclick = () => { if (!$("#actUndo").disabled) $("#actUndo").click(); else toast(G.mode === "bot" && !G.assist ? "Zurücknehmen ist in dieser Runde aus" : "Noch kein eigener Zug zum Zurücknehmen"); };
 $("#mPrev").onclick = () => goTo(G.view - 1);
 $("#mNext").onclick = () => goTo(G.view + 1);
 function flip() { orientation = orientation === "w" ? "b" : "w"; buildSquares(); rebuildPieces(); renderMarks(); renderPlayers(); renderEval(); }
@@ -1787,6 +1815,7 @@ bindToggle("#optLast", "last", renderMarks);
 bindToggle("#optBadge", "badge", renderMarks);
 bindToggle("#optAnim", "anim", applyBoardTheme);
 bindToggle("#optSound", "sound");
+bindToggle("#optEvalNum", "evalNum", renderEvalNum);
 bindToggle("#optRateSound", "rateSound");
 $("#optVolume").value = S.volume;
 $("#optVolume").addEventListener("input", (e) => { S.volume = +e.target.value; saveSettings(); try { if (master) master.gain.value = 2.2 * S.volume; } catch (x) {} });
