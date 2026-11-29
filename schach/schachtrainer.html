@@ -105,7 +105,7 @@ button { cursor: pointer; }
   --size: min(calc(100vw - 32px - 30px - 400px), calc(100dvh - 190px), 760px);
   width: max(280px, var(--size)); aspect-ratio: 1; position: relative; border-radius: 4px; overflow: hidden;
   box-shadow: var(--shadow); user-select: none; -webkit-user-select: none; touch-action: none;
-  --l: #eeeed2; --d: #769656; --hl: rgba(255, 221, 0, .45); --sel: rgba(255, 214, 40, .5);
+  --l: #eeeed2; --d: #769656; --hl: rgba(255, 221, 0, .45); --sel: rgba(110, 214, 240, .72);
 }
 .sq { position: absolute; width: 12.5%; height: 12.5%; background: var(--l); }
 .sq.d { background: var(--d); }
@@ -119,10 +119,15 @@ button { cursor: pointer; }
 .board.nocoords .coord { display: none; }
 .mark { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; }
 .mark.last { background: var(--hl); }
-.mark.sel { background: var(--sel); }
+.mark.sel { background: var(--sel); animation: selin .18s ease-out; }
+@keyframes selin { from { opacity: 0; } }
+.mark.dot, .mark.cap { cursor: pointer; transition: background .15s; }
+.mark.tgt-hover { background: rgba(70, 76, 82, .1); }
+.mark.dot.tgt-hover::after { inset: 31%; background: rgba(70, 76, 82, .32); }
+.mark.cap.tgt-hover::after { background: radial-gradient(circle, transparent 62%, rgba(70,76,82,.36) 63%); }
 .mark.check { background: radial-gradient(circle, rgba(255,40,40,.9) 0%, rgba(230,20,20,.55) 35%, rgba(200,0,0,0) 72%); }
-.mark.dot::after { content: ""; position: absolute; inset: 35%; border-radius: 50%; background: rgba(15, 25, 15, .26); box-shadow: 0 0 0 calc(var(--size) * .002) rgba(255,255,255,.15); }
-.mark.cap::after { content: ""; position: absolute; inset: 3%; border-radius: 50%; border: calc(var(--size) * .0095) solid rgba(15, 25, 15, .3); }
+.mark.dot::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: rgba(70, 76, 82, .2); transition: inset .15s cubic-bezier(.3,1.6,.5,1), background .15s; }
+.mark.cap::after { content: ""; position: absolute; inset: 0; border-radius: 0; background: radial-gradient(circle, transparent 64%, rgba(70,76,82,.24) 65%); transition: background .15s; }
 .mark.cls { z-index: 0; }
 .mark.hover { box-shadow: inset 0 0 0 calc(var(--size) * .005) rgba(255,255,255,.75); background: rgba(255,255,255,.12); }
 .mark.circle { border: calc(var(--size) * .006) solid rgba(21, 120, 27, .8); border-radius: 50%; }
@@ -132,9 +137,9 @@ button { cursor: pointer; }
 .pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; background-size: 100% 100%; will-change: transform; z-index: 2; pointer-events: none; }
 .board { cursor: pointer; }
 .board.grabbing, .board.grabbing * { cursor: grabbing !important; }
-.board.anim .pc { transition: transform .24s cubic-bezier(.22,1,.36,1), scale .18s ease, filter .18s ease; }
+.board.anim .pc { transition: translate .24s cubic-bezier(.22,1,.36,1), scale .18s ease, filter .18s ease; }
 .pc { filter: drop-shadow(0 1px 1px rgba(0,0,0,.16)); }
-.pc.lifted { scale: 1.07; filter: drop-shadow(0 5px 6px rgba(0,0,0,.28)); z-index: 3; }
+.pc.lifted { z-index: 3; }
 .pc.dragging { transition: none !important; z-index: 10; scale: 1.16; filter: drop-shadow(0 10px 10px rgba(0,0,0,.38)); }
 .pc.land { animation: land .32s cubic-bezier(.3,1.5,.5,1) .12s both; }
 .board:not(.anim) .pc.land { animation: none; }
@@ -184,7 +189,7 @@ svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-ev
 @keyframes hit { 15%, 55% { translate: -5px 0; } 35%, 75% { translate: 5px 0; } }
 .mark.check { animation: checkpulse 1.1s ease-in-out 3; }
 @keyframes checkpulse { 50% { opacity: .55; } }
-.mark.dot::after, .mark.cap::after { animation: dotin .18s ease-out; }
+.mark.dot::after, .mark.cap::after { animation: dotin .32s cubic-bezier(.3,1.7,.5,1) both; animation-delay: var(--dl, 0ms); }
 @keyframes dotin { from { scale: .2; opacity: 0 } }
 svg.arrows polygon { animation: arrowin .25s ease-out; }
 @keyframes arrowin { from { opacity: 0 } }
@@ -294,6 +299,103 @@ svg.arrows polygon { animation: arrowin .25s ease-out; }
 .note.warn { border-left: 3px solid var(--c-mistake); }
 .progress { height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+
+/* ---- Startmenü ---- */
+.modal.setup { width: min(640px, 100%); padding: 0; gap: 0; overflow: hidden; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
+.setup-hero { position: relative; padding: 26px 24px 22px; color: #fff; overflow: hidden; flex: none;
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 55%, #1a1d24) 0%, #1a1d24 60%), #1a1d24; }
+.hero-board { position: absolute; inset: -40% -20% -40% 35%; opacity: .22;
+  background: repeating-conic-gradient(#fff 0 25%, transparent 0 50%) 0 0 / 56px 56px;
+  transform: perspective(500px) rotateX(48deg) rotateZ(-18deg); animation: drift 18s linear infinite;
+  -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent); }
+@keyframes drift { to { background-position: 112px 56px; } }
+.hero-txt { position: relative; }
+.eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; font-weight: 700; color: color-mix(in srgb, var(--accent) 70%, #fff); }
+.setup-hero h2 { color: #fff; font-size: 34px; margin-top: 4px; }
+.modal.setup .setup-hero .sub { color: rgba(255,255,255,.7); margin: 6px 0 0; }
+.xbtn { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; display: grid; place-items: center; transition: background .15s, transform .15s; }
+.xbtn:hover { background: rgba(255,255,255,.22); transform: rotate(90deg); }
+.xbtn svg { width: 16px; height: 16px; }
+.setup-body { padding: 20px 22px 8px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; min-height: 0; }
+.setup .st { animation: fadeUp .5s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i) * 70ms + 80ms); }
+.setup .lab { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+.cards2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mcard { position: relative; text-align: left; border: 2px solid var(--line); background: var(--surface); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px;
+  transition: border-color .2s, background .2s, transform .15s, box-shadow .2s; }
+.mcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.mcard:active { transform: scale(.98); }
+.mcard .mic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); margin-bottom: 6px; transition: background .2s, color .2s; }
+.mcard .mic svg { width: 26px; height: 26px; }
+.mcard b { font-family: var(--f-display); font-size: 17px; }
+.mcard small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.mcard[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.mcard[aria-pressed="true"] .mic { background: var(--accent); color: var(--on-accent); }
+.tick { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); transition: all .2s; }
+.mcard[aria-pressed="true"] .tick { border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.3l3 3 6-6.3' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat; animation: pop2 .35s cubic-bezier(.3,1.8,.5,1); }
+.cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ccard { border: 2px solid var(--line); background: var(--surface); border-radius: 14px; padding: 10px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: border-color .2s, background .2s, transform .15s; }
+.ccard:hover { transform: translateY(-2px); }
+.ccard b { font-size: 13px; }
+.ccard .cimg { width: 62px; height: 62px; position: relative; display: block; border-radius: 12px; background: var(--surface-2); transition: background .2s; }
+.ccard .cimg img, .ccard .cimg .gl { position: absolute; inset: 6%; width: 88%; height: 88%; font-size: 44px; transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
+.ccard .cimg[data-c="r"] img:first-child, .ccard .cimg[data-c="r"] .gl:first-child { inset: 4% 22% 14% 0; width: 78%; height: 78%; }
+.ccard .cimg[data-c="r"] img:last-child, .ccard .cimg[data-c="r"] .gl:last-child { inset: 18% 0 0 24%; width: 78%; height: 78%; }
+.ccard[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.ccard[aria-pressed="true"] .cimg { background: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); }
+.ccard[aria-pressed="true"] .cimg img, .ccard[aria-pressed="true"] .cimg .gl { transform: translateY(-3px) scale(1.06); }
+.bot-card { --tc: var(--accent); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 16%, var(--surface-2)), var(--surface-2) 70%); border: 1px solid color-mix(in srgb, var(--tc) 30%, var(--line)); transition: background .4s, border-color .4s; }
+.bot-top { display: flex; align-items: center; gap: 14px; }
+.bot-ava { width: 64px; height: 64px; border-radius: 18px; flex: none; position: relative; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--tc) 55%, #fff), var(--tc) 70%); box-shadow: 0 8px 20px color-mix(in srgb, var(--tc) 40%, transparent), inset 0 -3px 0 rgba(0,0,0,.15); transition: background .4s, box-shadow .4s; }
+.bot-ava img, .bot-ava .gl { width: 78%; height: 78%; font-size: 44px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+.bot-ava.swap img, .bot-ava.swap .gl { animation: brill .55s cubic-bezier(.2,1.4,.4,1); }
+.bot-info { min-width: 0; flex: 1; }
+.bot-card .elo-val { font-size: 42px; }
+.bot-card .elo-tier { margin: 2px 0 0; text-align: left; font-size: 14px; font-weight: 700; color: var(--tc); transition: color .4s; }
+.bot-card .elo-tier small { color: var(--muted); font-weight: 500; }
+.rbtn { width: 38px; height: 38px; padding: 0 !important; justify-content: center; border-radius: 50% !important; flex: none; }
+.rbtn svg { width: 16px; height: 16px; }
+#eloRange { -webkit-appearance: none; appearance: none; height: 8px; border-radius: 8px; background: linear-gradient(90deg, var(--tc) 0 var(--pct, 35%), var(--line) var(--pct, 35%) 100%); outline-offset: 6px; }
+#eloRange::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 3px solid var(--tc); box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: grab; transition: transform .12s; }
+#eloRange::-webkit-slider-thumb:active { transform: scale(1.18); }
+#eloRange::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--tc); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tiers button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 0; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; transition: all .2s; }
+.tiers button small { font-size: 10px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tiers button:hover { border-color: var(--bc); }
+.tiers button.on { background: var(--bc); border-color: var(--bc); color: #fff; transform: translateY(-1px); box-shadow: 0 4px 12px color-mix(in srgb, var(--bc) 40%, transparent); }
+.tiers button.on small { color: rgba(255,255,255,.85); }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; transition: border-color .2s, background .2s; }
+.opt:hover { border-color: var(--muted); }
+.opt:has(input:checked) { border-color: color-mix(in srgb, var(--oc, var(--accent)) 50%, var(--line)); }
+.oic { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: var(--oc); background: color-mix(in srgb, var(--oc) 14%, transparent); transition: background .2s, color .2s; }
+.opt:has(input:checked) .oic { background: var(--oc); color: #fff; }
+.oic svg { width: 22px; height: 22px; }
+.ot { display: flex; flex-direction: column; min-width: 0; }
+.ot b { font-size: 14px; } .ot small { color: var(--muted); font-size: 12px; }
+.setup-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 22px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--surface); }
+.foot-sum { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.foot-sum b { color: var(--fg); display: block; font-size: 14px; }
+.go { padding: 14px 22px !important; font-size: 15px !important; border-radius: 12px !important; position: relative; overflow: hidden; }
+.go svg { width: 18px; height: 18px; transition: transform .2s; }
+.go:hover svg { transform: translateX(3px); }
+.go::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); translate: -120% 0; animation: sweep 2.8s ease-in-out 1s infinite; }
+@keyframes sweep { 0% { translate: -120% 0 } 40%, 100% { translate: 120% 0 } }
+@media (max-width: 600px) {
+  .setup-ov { padding: 0 !important; align-items: end; }
+  .modal.setup { width: 100%; max-height: 100dvh; border-radius: 20px 20px 0 0; border: 0; }
+  .setup-ov:not([hidden]) .setup { animation: sheetUp .45s cubic-bezier(.22,1,.36,1); }
+  .setup-hero { padding: calc(20px + env(safe-area-inset-top, 0px)) 18px 18px; }
+  .setup-hero h2 { font-size: 28px; }
+  .setup-body { padding: 16px 16px 6px; gap: 18px; }
+  .setup-foot { padding-left: 16px; padding-right: 16px; }
+  .mcard { padding: 12px; } .mcard small { font-size: 11px; }
+  .bot-card .elo-val { font-size: 36px; }
+}
+@keyframes sheetUp { from { translate: 0 100%; } }
+@media (prefers-reduced-motion: reduce) { .hero-board, .go::after, .setup .st { animation: none !important; } }
 
 .overlay { position: fixed; inset: 0; z-index: 100; background: rgba(8, 12, 18, .62); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); overflow-y: auto; backdrop-filter: blur(2px); }
 .overlay:not([hidden]) { animation: ovIn .25s ease-out; }
@@ -503,56 +605,74 @@ textarea { width: 100%; min-height: 64px; border: 1px solid var(--line); border-
   <button type="button" id="mNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>Vor</button>
 </nav>
 
-<div class="overlay" id="setup" hidden>
-  <form class="modal" id="setupForm" autocomplete="off">
-    <h2>Neue Partie</h2>
-    <p class="sub">Einstellungen gelten für diese Runde.</p>
-    <div class="field">
-      <span class="lab">Modus</span>
-      <div class="seg" id="segMode">
-        <button type="button" data-v="bot" aria-pressed="true">Gegen Bot</button>
-        <button type="button" data-v="free" aria-pressed="false">Freies Spiel</button>
+<div class="overlay setup-ov" id="setup" hidden>
+  <form class="modal setup" id="setupForm" autocomplete="off">
+    <div class="setup-hero">
+      <div class="hero-board" aria-hidden="true"></div>
+      <div class="hero-txt">
+        <span class="eyebrow">Zugwerk · Training</span>
+        <h2>Neue Partie</h2>
+        <p class="sub">Gegner, Farbe und Training wählen.</p>
       </div>
+      <button class="xbtn" type="button" id="setupCancel" aria-label="Schließen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
     </div>
-    <div class="field" id="fColor">
-      <span class="lab">Deine Farbe</span>
-      <div class="seg" id="segColor">
-        <button type="button" data-v="w" aria-pressed="true"><span class="avatar w" style="width:18px;height:18px"></span>Weiß</button>
-        <button type="button" data-v="r" aria-pressed="false"><span class="avatar" style="width:18px;height:18px;background:linear-gradient(90deg,#f4f1ea 50%,#2a2d33 50%)"></span>Zufall</button>
-        <button type="button" data-v="b" aria-pressed="false"><span class="avatar b" style="width:18px;height:18px"></span>Schwarz</button>
-      </div>
-    </div>
-    <div class="field" id="fElo">
-      <span class="lab">Stärke des Bots</span>
-      <div class="elo-box">
-        <div class="elo-head">
-          <div class="elo-val" id="eloVal">1200<small>Elo</small></div>
-          <div class="elo-tier" id="eloTier"></div>
+    <div class="setup-body">
+      <div class="field st" style="--i:0">
+        <span class="lab">Modus</span>
+        <div class="cards2" id="segMode">
+          <button type="button" class="mcard" data-v="bot" aria-pressed="true">
+            <span class="mic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="9" width="20" height="15" rx="5"/><path d="M16 4v5M11 15.5h.01M21 15.5h.01M12 20h8M3 15v3M29 15v3"/></svg></span>
+            <b>Gegen Bot</b><small>Stockfish von 100 bis 3200 Elo</small><i class="tick"></i>
+          </button>
+          <button type="button" class="mcard" data-v="free" aria-pressed="false">
+            <span class="mic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="11" r="4"/><circle cx="22" cy="12" r="3.3"/><path d="M3.5 26c.8-5 3.7-7.5 7.5-7.5s6.7 2.5 7.5 7.5M18.5 19.2c1-.6 2.2-.9 3.5-.9 3.2 0 5.6 2.1 6.3 6.5"/></svg></span>
+            <b>Freies Spiel</b><small>Beide Seiten selbst, eigene Stellung möglich</small><i class="tick"></i>
+          </button>
         </div>
-        <div class="elo-ctrl">
-          <button class="btn" type="button" id="eloMinus" aria-label="100 Elo weniger">−</button>
-          <input type="range" id="eloRange" min="100" max="3200" step="100" value="1200" aria-label="Elo des Bots">
-          <button class="btn" type="button" id="eloPlus" aria-label="100 Elo mehr">+</button>
+      </div>
+      <div class="field st" id="fColor" style="--i:1">
+        <span class="lab">Deine Farbe</span>
+        <div class="cards3" id="segColor">
+          <button type="button" class="ccard" data-v="w" aria-pressed="true"><span class="cimg" data-c="w"></span><b>Weiß</b></button>
+          <button type="button" class="ccard" data-v="r" aria-pressed="false"><span class="cimg" data-c="r"></span><b>Zufall</b></button>
+          <button type="button" class="ccard" data-v="b" aria-pressed="false"><span class="cimg" data-c="b"></span><b>Schwarz</b></button>
         </div>
-        <div class="presets" id="eloPresets"></div>
+      </div>
+      <div class="field st" id="fElo" style="--i:2">
+        <span class="lab">Gegner</span>
+        <div class="bot-card" id="botCard">
+          <div class="bot-top">
+            <div class="bot-ava" id="botAva"></div>
+            <div class="bot-info">
+              <div class="elo-val" id="eloVal">1200<small>Elo</small></div>
+              <div class="elo-tier" id="eloTier"></div>
+            </div>
+          </div>
+          <div class="elo-ctrl">
+            <button class="btn rbtn" type="button" id="eloMinus" aria-label="100 Elo weniger"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 10h10"/></svg></button>
+            <input type="range" id="eloRange" min="100" max="3200" step="100" value="1200" aria-label="Elo des Bots">
+            <button class="btn rbtn" type="button" id="eloPlus" aria-label="100 Elo mehr"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 10h10M10 5v10"/></svg></button>
+          </div>
+          <div class="tiers" id="eloPresets"></div>
+        </div>
+      </div>
+      <div class="field st" id="fFen" hidden style="--i:2">
+        <label for="fenInput" class="lab">Startstellung (optional)</label>
+        <textarea id="fenInput" placeholder="FEN oder PGN einfügen. Leer = Grundstellung."></textarea>
+        <span class="err" id="fenErr"></span>
+      </div>
+      <div class="field st" style="--i:3">
+        <span class="lab">Training</span>
+        <div class="opts">
+          <label class="opt"><span class="oic" style="--oc:var(--c-brilliant)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5v9M15 5v9"/><circle cx="9" cy="19" r="1.3" fill="currentColor"/><circle cx="15" cy="19" r="1.3" fill="currentColor"/></svg></span><span class="ot"><b>Zugbewertung</b><small>Brillant bis Patzer, nach jedem Zug</small></span><span class="switch"><input type="checkbox" id="setRatings" checked><span></span></span></label>
+          <label class="opt"><span class="oic" style="--oc:var(--c-great)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="ot"><b>Bewertungsbalken</b><small>Wer steht besser, mit Zahl</small></span><span class="switch"><input type="checkbox" id="setEval" checked><span></span></span></label>
+          <label class="opt"><span class="oic" style="--oc:var(--c-best)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 20h5"/></svg></span><span class="ot"><b>Hinweise &amp; Rücknahme</b><small>Bester Zug als Pfeil, Züge zurück</small></span><span class="switch"><input type="checkbox" id="setAssist" checked><span></span></span></label>
+        </div>
       </div>
     </div>
-    <div class="field" id="fFen" hidden>
-      <label for="fenInput">Startstellung (optional)</label>
-      <textarea id="fenInput" placeholder="FEN oder PGN einfügen. Leer = Grundstellung."></textarea>
-      <span class="err" id="fenErr"></span>
-    </div>
-    <div class="field">
-      <span class="lab">Training</span>
-      <div class="toggles">
-        <div class="tog"><div>Zugbewertung bei jedem Zug<small>Brillant, Großartig, Bester Zug bis Patzer – direkt nach dem Zug</small></div><label class="switch"><input type="checkbox" id="setRatings" checked><span></span></label></div>
-        <div class="tog"><div>Bewertungsbalken<small>Zeigt die Engine-Einschätzung neben dem Brett</small></div><label class="switch"><input type="checkbox" id="setEval" checked><span></span></label></div>
-        <div class="tog"><div>Hinweise und Zurücknehmen erlauben</div><label class="switch"><input type="checkbox" id="setAssist" checked><span></span></label></div>
-      </div>
-    </div>
-    <div class="row">
-      <button class="btn" type="button" id="setupCancel">Abbrechen</button>
-      <button class="btn primary" type="submit" id="setupStart">Partie starten</button>
+    <div class="setup-foot">
+      <div class="foot-sum" id="setupSum"></div>
+      <button class="btn primary go" type="submit" id="setupStart"><span>Partie starten</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11M11 5l5 5-5 5"/></svg></button>
     </div>
   </form>
 </div>
@@ -1283,7 +1403,7 @@ function boardMap(fen) {
   return m;
 }
 let landing = null;
-function placeEl(e, sq) { const [x, y] = sqXY(sq); e.style.transform = `translate(${x * 100}%, ${y * 100}%)`; }
+function placeEl(e, sq) { const [x, y] = sqXY(sq); e.style.translate = `${x * 100}% ${y * 100}%`; }
 function renderPieces(animate) {
   const target = boardMap(fenAt(G.view));
   const old = pieceEls; const next = new Map(); const unmatchedOld = [];
@@ -1303,7 +1423,7 @@ function rebuildPieces() { for (const [, o] of pieceEls) o.el.remove(); pieceEls
 
 function renderMarks() {
   boardEl.querySelectorAll(".mark").forEach(e => e.remove());
-  const add = (sq, cls) => { const [x, y] = sqXY(sq); const d = el("div", "mark " + cls); d.style.left = x * 12.5 + "%"; d.style.top = y * 12.5 + "%"; boardEl.appendChild(d); return d; };
+  const add = (sq, cls) => { const [x, y] = sqXY(sq); const d = el("div", "mark " + cls); d.dataset.sq = sq; d.style.left = x * 12.5 + "%"; d.style.top = y * 12.5 + "%"; boardEl.appendChild(d); return d; };
   const lp = G.plies[G.view - 1];
   const clsShown = lp && lp.cls && S.badge && (G.ratings || G.reviewDone || G.over) && lp.cls !== "book" && lp.cls !== "forced";
   if (lp && S.last) {
@@ -1314,9 +1434,16 @@ function renderMarks() {
   if (drag && drag.moved && !drag.right) { const g = add(drag.from, "ghost"); const code = pieceEls.get(drag.from)?.code; if (code && S.set !== "glyph") g.style.backgroundImage = `url("${PIECES[S.set][code]}")`; }
   const ch = new Chess(fenAt(G.view));
   if (ch.in_check()) { for (const [sq, o] of pieceEls) if (o.code === ch.turn() + "k") add(sq, "check"); }
-  if (selected) { add(selected, "sel"); for (const t of legalTargets) add(t.to, ch.get(t.to) || t.flags.includes("e") ? "cap" : "dot"); }
+  if (selected) {
+    add(selected, "sel");
+    const [sx, sy] = sqXY(selected);
+    for (const t of legalTargets) {
+      const d = add(t.to, ch.get(t.to) || t.flags.includes("e") ? "cap" : "dot");
+      const [tx, ty] = sqXY(t.to); d.style.setProperty("--dl", Math.round(Math.hypot(tx - sx, ty - sy) * 28) + "ms");
+      if (t.to === hoverSq || (drag && drag.hover === t.to)) d.classList.add("tgt-hover");
+    }
+  }
   for (const c of circlesUser) add(c, "circle");
-  if (drag && drag.hover) add(drag.hover, "hover");
   renderArrows();
   renderBoardBadge();
 }
@@ -1457,15 +1584,28 @@ boardEl.addEventListener("pointerdown", (e) => {
     }
   } else { select(null); }
 });
+let hoverSq = null;
+function setHover(sq) {
+  hoverSq = sq;
+  boardEl.querySelectorAll(".mark.tgt-hover").forEach(e => e.classList.remove("tgt-hover"));
+  if (sq) { const m = boardEl.querySelector(`.mark.dot[data-sq="${sq}"], .mark.cap[data-sq="${sq}"]`); if (m) m.classList.add("tgt-hover"); }
+}
+boardEl.addEventListener("pointerleave", () => { if (!drag) setHover(null); });
 boardEl.addEventListener("pointermove", (e) => {
+  if (!drag && selected && e.pointerType === "mouse") { const h = sqFromEvent(e); if (h !== hoverSq) setHover(h); }
   if (!drag || drag.right) return;
   const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
   if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-  if (!drag.moved) { drag.moved = true; boardEl.classList.add("grabbing"); drag.el.classList.add("dragging"); renderMarks(); }
+  if (!drag.moved) {
+    drag.moved = true; boardEl.classList.add("grabbing"); drag.el.classList.add("dragging");
+    const [gx, gy] = sqXY(drag.from); const g = el("div", "mark ghost"); g.style.left = gx * 12.5 + "%"; g.style.top = gy * 12.5 + "%";
+    const code = pieceEls.get(drag.from)?.code; if (code && S.set !== "glyph") g.style.backgroundImage = `url("${PIECES[S.set][code]}")`;
+    boardEl.appendChild(g);
+  }
   const r = boardEl.getBoundingClientRect(); const s = r.width / 8;
-  drag.el.style.transform = `translate(${e.clientX - r.left - s / 2}px, ${e.clientY - r.top - s / 2}px)`;
+  drag.el.style.translate = `${e.clientX - r.left - s / 2}px ${e.clientY - r.top - s / 2}px`;
   const h = sqFromEvent(e);
-  if (h !== drag.hover) { drag.hover = h; renderMarks(); }
+  if (h !== drag.hover) { drag.hover = h; setHover(h); }
 });
 boardEl.addEventListener("pointerup", (e) => {
   if (!drag) return;
@@ -1857,23 +1997,41 @@ function segInit(id, val, onChange) {
   return set;
 }
 segInit("#segMode", setup.mode, (v) => { setup.mode = v; syncSetup(); });
-segInit("#segColor", setup.color, (v) => { setup.color = v; });
+segInit("#segColor", setup.color, (v) => { setup.color = v; syncSetup(); });
+function tierColor(elo) { return elo < 700 ? "#4caf50" : elo < 1200 ? "#14a89e" : elo < 1600 ? "#3b82d6" : elo < 2000 ? "#7c5cd6" : elo < 2300 ? "#e08a1e" : elo < 2500 ? "#d9452b" : elo < 2800 ? "#b0204a" : "#1f2937"; }
+function tierPiece(elo) { return elo < 700 ? "p" : elo < 1200 ? "n" : elo < 1600 ? "b" : elo < 2000 ? "r" : elo < 2500 ? "q" : "k"; }
+function fillColorCards() {
+  $$(".cimg").forEach(c => { const v = c.dataset.c; c.replaceChildren(...(v === "r" ? [pieceImg("wk"), pieceImg("bk")] : [pieceImg(v + "k")])); });
+}
 function syncSetup() {
   $("#fColor").hidden = setup.mode !== "bot"; $("#fElo").hidden = setup.mode !== "bot"; $("#fFen").hidden = setup.mode !== "free";
   $("#eloRange").value = setup.elo; $("#eloVal").firstChild.textContent = setup.elo;
-  const [t, s] = eloTier(setup.elo); $("#eloTier").replaceChildren(t, el("small", "", s));
+  const [t, s] = eloTier(setup.elo); $("#eloTier").replaceChildren(t, el("small", "", " · " + s));
+  const tc = tierColor(setup.elo);
+  $("#botCard").style.setProperty("--tc", tc);
+  $("#eloRange").style.setProperty("--pct", ((setup.elo - 100) / 3100 * 100) + "%");
+  const ava = $("#botAva"); const pc = tierPiece(setup.elo);
+  if (ava.dataset.pc !== pc + S.set) { ava.dataset.pc = pc + S.set; ava.replaceChildren(pieceImg("b" + pc)); ava.classList.remove("swap"); ava.offsetWidth; ava.classList.add("swap"); }
+  $$("#eloPresets button").forEach(b => b.classList.toggle("on", +b.dataset.elo === setup.elo));
+  const colTxt = { w: "mit Weiß", b: "mit Schwarz", r: "Farbe per Zufall" }[setup.color];
+  $("#setupSum").replaceChildren(el("b", "", setup.mode === "bot" ? `Bot ${setup.elo} Elo` : "Freies Spiel"),
+    setup.mode === "bot" ? `${colTxt} · ${setup.ratings ? "mit Bewertung" : "ohne Bewertung"}` : (setup.ratings ? "mit Bewertung" : "ohne Bewertung"));
   $("#setRatings").checked = setup.ratings; $("#setEval").checked = setup.evalbar; $("#setAssist").checked = setup.assist;
 }
-$("#eloRange").addEventListener("input", (e) => { setup.elo = +e.target.value; syncSetup(); });
+$("#eloRange").addEventListener("input", (e) => { setup.elo = +e.target.value; syncSetup(); if (navigator.vibrate) try { navigator.vibrate(4); } catch (x) {} });
 $("#eloMinus").onclick = () => { setup.elo = Math.max(100, setup.elo - 100); syncSetup(); };
 $("#eloPlus").onclick = () => { setup.elo = Math.min(3200, setup.elo + 100); syncSetup(); };
-for (const v of [400, 800, 1200, 1600, 2000, 2400, 2800, 3200]) { const b = el("button", "", String(v)); b.type = "button"; b.onclick = () => { setup.elo = v; syncSetup(); }; $("#eloPresets").appendChild(b); }
-$("#setRatings").onchange = (e) => setup.ratings = e.target.checked;
+for (const v of [400, 800, 1200, 1600, 2000, 2400, 2800, 3200]) {
+  const b = el("button"); b.type = "button"; b.dataset.elo = v; b.style.setProperty("--bc", tierColor(v));
+  b.append(String(v), el("small", "", { 400: "Anfänger", 800: "Hobby", 1200: "Verein", 1600: "Stark", 2000: "Experte", 2400: "Meister", 2800: "Großmeister", 3200: "Maximum" }[v]));
+  b.onclick = () => { setup.elo = v; syncSetup(); }; $("#eloPresets").appendChild(b);
+}
+$("#setRatings").onchange = (e) => { setup.ratings = e.target.checked; syncSetup(); };
 $("#setEval").onchange = (e) => setup.evalbar = e.target.checked;
 $("#setAssist").onchange = (e) => setup.assist = e.target.checked;
 $("#btnNew").onclick = openSetup;
 $("#setupCancel").onclick = () => { $("#setup").hidden = true; };
-function openSetup() { syncSetup(); $("#fenErr").textContent = ""; $("#setup").hidden = false; $("#setupCancel").hidden = !G.started; setTimeout(() => $("#setupStart").focus(), 30); }
+function openSetup() { fillColorCards(); syncSetup(); $("#fenErr").textContent = ""; $("#setup").hidden = false; $("#setupCancel").hidden = !G.started; setTimeout(() => $("#setupStart").focus(), 30); }
 $("#setupForm").addEventListener("submit", (e) => {
   e.preventDefault();
   let startFen = START_FEN, preMoves = [];
