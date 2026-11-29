@@ -132,18 +132,31 @@ fun PcMoreScreen() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
+    var withEnter by remember { mutableStateOf(false) }
     fun cmd(c: String) {
         ctx.buzz(15)
         scope.launch { PhoneLink.send(ctx, "/orbit/pc", c) }
     }
     val kb = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val t = r.data?.let { RemoteInput.getResultsFromIntent(it) }?.getCharSequence("t")?.toString()
-        if (!t.isNullOrEmpty()) cmd("TEXT " + Base64.encodeToString(t.toByteArray(), Base64.NO_WRAP))
+        if (!t.isNullOrEmpty()) {
+            cmd("TEXT " + Base64.encodeToString(t.toByteArray(), Base64.NO_WRAP))
+            if (withEnter) cmd("KEY enter")
+        }
     }
     ListScreen("PC") {
         if (PcW.status.isNotEmpty()) item { Text(PcW.status, color = if (PcW.ok) OC.Ok else OC.Warn, fontSize = 11.sp) }
         item {
+            AppChip("Sagen und senden", "Text einfügen, dann Enter", Icons.Filled.KeyboardReturn) {
+                withEnter = true
+                val i = RemoteInputIntentHelper.createActionRemoteInputIntent()
+                RemoteInputIntentHelper.putRemoteInputsExtra(i, listOf(RemoteInput.Builder("t").setLabel("Nachricht an den PC").build()))
+                runCatching { kb.launch(i) }
+            }
+        }
+        item {
             AppChip("Tastatur", "Text auf dem PC tippen", Icons.Filled.Keyboard) {
+                withEnter = false
                 val i = RemoteInputIntentHelper.createActionRemoteInputIntent()
                 RemoteInputIntentHelper.putRemoteInputsExtra(i, listOf(RemoteInput.Builder("t").setLabel("Text für den PC").build()))
                 runCatching { kb.launch(i) }

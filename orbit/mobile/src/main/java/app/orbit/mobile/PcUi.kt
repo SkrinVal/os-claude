@@ -119,6 +119,13 @@ fun PcSheet() {
             }
         }
     }
+    PcBtn("Einfügen und Enter", Modifier.fillMaxWidth(), strong = true) {
+        if (text.isNotEmpty()) {
+            PcLink.send("TEXT " + Base64.encodeToString(text.toByteArray(), Base64.NO_WRAP))
+            PcLink.send("KEY enter")
+            text = ""
+        }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PcBtn("Enter", Modifier.weight(1f)) { PcLink.send("KEY enter") }
         PcBtn("Löschen", Modifier.weight(1f)) { PcLink.send("KEY backspace") }
