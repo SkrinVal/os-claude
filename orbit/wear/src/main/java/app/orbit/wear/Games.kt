@@ -81,6 +81,8 @@ abstract class Game {
     var score = 0
     var buzzReq = 0L
     open val usesDrag = false
+    open val usesTilt = false
+    open fun tilt(gx: Float, gy: Float) {}
     abstract fun reset()
     abstract fun step(dt: Float)
     abstract fun DrawScope.render()
@@ -109,6 +111,7 @@ fun GameScreen(key: String, title: String, hint: String, pal: OrbPal, make: () -
     var best by remember { mutableIntStateOf(Scores.best(ctx, key)) }
     var record by remember { mutableStateOf(false) }
     KeepScreenOn(phase == "play")
+    if (game.usesTilt) rememberSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) { v -> game.tilt(v[0], v[1]) }
     fun flush() {
         if (game.buzzReq > 0) {
             ctx.buzz(game.buzzReq)
@@ -250,201 +253,218 @@ class OrbitGame : Game() {
     }
 }
 
-/* ---------------- 2. Ring-Pong ---------------- */
+/* ---------------- 2. Schutzschild: Kanone dreht, Meteore abschießen ---------------- */
 
-class PongGame : Game() {
-    override val usesDrag = true
-    private var pa = PI.toFloat() / 2f
-    private var half = 0.5f
-    private var bx = 0f
-    private var by = 0f
-    private var vx = 0f
-    private var vy = 0f
-    private val ballS = 0.05f
-    private val trail = ArrayDeque<Offset>()
+class ShieldGame : Game() {
+    private var gun = -PI.toFloat() / 2f
+    private val meteors = mutableListOf<FloatArray>() // Winkel, Abstand, Tempo, Größe
+    private val shots = mutableListOf<FloatArray>() // Winkel, Abstand
+    private val bursts = mutableListOf<FloatArray>() // x, y (Anteil), Restzeit
+    private var spawn = 1f
+    private var fire = 0f
+    private var t = 0f
+    private var lives = 3
+    private var hurt = 0f
 
     override fun reset() {
-        over = false; score = 0; pa = PI.toFloat() / 2f; half = 0.5f; bx = 0f; by = 0f; trail.clear()
-        val a = PI.toFloat() / 2f + (Random.nextFloat() - 0.5f) * 1.2f
-        vx = cos(a) * 0.5f; vy = sin(a) * 0.5f
+        over = false; score = 0; gun = -PI.toFloat() / 2f; meteors.clear(); shots.clear(); bursts.clear()
+        spawn = 1f; fire = 0f; t = 0f; lives = 3; hurt = 0f
     }
 
     override fun step(dt: Float) {
-        bx += vx * dt; by += vy * dt
-        trail.addFirst(Offset(bx, by)); if (trail.size > 8) trail.removeLast()
-        val d = hypot(bx, by)
-        val edge = 0.88f - ballS
-        if (d >= edge) {
-            val ang = atan2(by, bx)
-            val diff = angDiff(ang, pa)
-            if (abs(diff) < half + 0.06f) {
-                val nx = bx / d; val ny = by / d
-                val dot = vx * nx + vy * ny
-                vx -= 2 * dot * nx; vy -= 2 * dot * ny
-                val th = -diff * 0.8f
-                val sp = (hypot(vx, vy) * 1.05f).coerceAtMost(1.7f)
-                val ox = vx * cos(th) - vy * sin(th)
-                val oy = vx * sin(th) + vy * cos(th)
-                val l = hypot(ox, oy)
-                vx = ox / l * sp; vy = oy / l * sp
-                bx = nx * (edge - 0.01f); by = ny * (edge - 0.01f)
+        t += dt
+        hurt = (hurt - dt).coerceAtLeast(0f)
+        val diff = (t / 60f).coerceAtMost(1f)
+        spawn -= dt
+        if (spawn <= 0f) {
+            meteors += floatArrayOf(Random.nextFloat() * TAU, 1.05f, 0.16f + 0.24f * diff + Random.nextFloat() * 0.06f, 0.05f + Random.nextFloat() * 0.03f)
+            spawn = 1.3f - 0.8f * diff
+        }
+        fire -= dt
+        if (fire <= 0f) { shots += floatArrayOf(gun, 0.16f); fire = 0.28f }
+        shots.forEach { it[1] += 1.3f * dt }
+        shots.removeAll { it[1] > 1.1f }
+        bursts.forEach { it[2] -= dt }
+        bursts.removeAll { it[2] <= 0f }
+        val it1 = meteors.iterator()
+        while (it1.hasNext()) {
+            val m = it1.next()
+            m[1] -= m[2] * dt
+            val hitShot = shots.firstOrNull { s -> abs(s[1] - m[1]) < m[3] + 0.03f && abs(angDiff(s[0], m[0])) * m[1] < m[3] + 0.02f }
+            if (hitShot != null) {
+                shots.remove(hitShot)
+                bursts += floatArrayOf(cos(m[0]) * m[1], sin(m[0]) * m[1], 0.35f)
+                it1.remove()
                 score++
-                half = (half * 0.985f).coerceAtLeast(0.26f)
-                buzz(18)
-            } else if (d > 1.0f) {
-                over = true
+                buzz(15)
+            } else if (m[1] < 0.17f) {
+                it1.remove()
+                lives--
+                hurt = 0.5f
+                buzz(200)
+                if (lives <= 0) over = true
             }
         }
     }
 
-    override fun crown(d: Float) { pa += d * 0.005f }
-    override fun drag(p: Offset, sz: Size) { pa = atan2(p.y - sz.height / 2f, p.x - sz.width / 2f) }
+    override fun crown(d: Float) { gun += d * 0.005f }
+    override fun hud() = "$score  ·  " + "●".repeat(lives.coerceAtLeast(0))
 
     override fun DrawScope.render() {
         val R = size.minDimension / 2f * 0.96f
         val c = center
-        drawCircle(Color(0xFF1B2433), 0.92f * R, c, style = Stroke(2f))
-        val deg = Math.toDegrees(pa.toDouble()).toFloat()
-        val hd = Math.toDegrees(half.toDouble()).toFloat()
-        val r2 = 0.92f * R
-        drawArc(Orb.Blue.copy(alpha = 0.3f), deg - hd, hd * 2, false, Offset(c.x - r2, c.y - r2), Size(r2 * 2, r2 * 2), style = Stroke(22f, cap = StrokeCap.Round))
-        drawArc(
-            Brush.sweepGradient(listOf(Orb.Blue, Color.White, Orb.Blue), c), deg - hd, hd * 2, false,
-            Offset(c.x - r2, c.y - r2), Size(r2 * 2, r2 * 2), style = Stroke(10f, cap = StrokeCap.Round),
-        )
-        trail.forEachIndexed { i, o -> drawCircle(Orb.Violet.copy(alpha = 0.3f * (1f - i / 8f)), ballS * R * (1f - i * 0.08f), Offset(c.x + o.x * R, c.y + o.y * R)) }
-        drawOrb(Orb.Pearl, Offset(c.x + bx * R, c.y + by * R), ballS * R)
+        fun at(a: Float, r: Float) = Offset(c.x + cos(a) * r * R, c.y + sin(a) * r * R)
+        drawCircle(Orb.Blue.copy(alpha = 0.18f + 0.4f * hurt), 0.2f * R, c, style = Stroke(3f))
+        drawOrb(if (hurt > 0f) Orb.Rose else Orb.Sky, c, 0.13f * R)
+        val tip = at(gun, 0.2f)
+        drawLine(Color.White, at(gun, 0.13f), tip, 9f, cap = StrokeCap.Round)
+        drawLine(Orb.Blue.copy(alpha = 0.12f), tip, at(gun, 1f), 3f)
+        shots.forEach { s -> drawLine(Brush.linearGradient(listOf(Color.Transparent, Orb.Blue), at(s[0], s[1] - 0.06f), at(s[0], s[1])), at(s[0], s[1] - 0.06f), at(s[0], s[1]), 6f, cap = StrokeCap.Round) }
+        meteors.forEach { m -> drawOrb(Rock, at(m[0], m[1]), m[3] * R, glow = false) }
+        bursts.forEach { b ->
+            val o = Offset(c.x + b[0] * R, c.y + b[1] * R)
+            drawCircle(Orb.Gold.copy(alpha = b[2] * 2f), (0.35f - b[2]) * R * 0.4f + 6f, o, style = Stroke(4f))
+        }
     }
 }
 
-/* ---------------- 3. Tresor: Kombination fühlen ---------------- */
+/* ---------------- 3. Sprung: Bahn wechseln, Sterne sammeln ---------------- */
 
-class SafeGame : Game() {
-    private var v = 0f
-    private var code = IntArray(3)
-    private var idx = 0
-    private var timeLeft = 45f
-    private var lastInt = 0
-    private var level = 1
-    private var flash = 0f
+class HopGame : Game() {
+    private val rings = floatArrayOf(0.38f, 0.58f, 0.78f)
+    private var lane = 1
+    private var shown = 0.58f
+    private var a = -PI.toFloat() / 2f
+    private var speed = 1.3f
+    private val items = mutableListOf<FloatArray>() // Bahn, Winkel, Art (0 Stern, 1 Komet), Tempo
+    private var spawn = 0.8f
+    private var t = 0f
 
-    private fun newCode() { code = IntArray(3) { Random.nextInt(0, 100) }; idx = 0 }
+    override fun reset() { over = false; score = 0; lane = 1; shown = rings[1]; a = -PI.toFloat() / 2f; speed = 1.3f; items.clear(); spawn = 0.8f; t = 0f }
 
-    override fun reset() { over = false; score = 0; v = 0f; lastInt = 0; level = 1; timeLeft = 45f; flash = 0f; newCode() }
+    override fun step(dt: Float) {
+        t += dt
+        val diff = (t / 50f).coerceAtMost(1f)
+        speed = 1.3f + 0.9f * diff
+        a += speed * dt
+        shown += (rings[lane] - shown) * (dt * 14f).coerceAtMost(1f)
+        spawn -= dt
+        if (spawn <= 0f) {
+            val comet = Random.nextFloat() < 0.4f + 0.2f * diff
+            items += floatArrayOf(Random.nextInt(3).toFloat(), a + PI.toFloat() + (Random.nextFloat() - 0.5f), if (comet) 1f else 0f, if (comet) -(0.5f + 0.6f * diff) else 0f)
+            spawn = 0.9f - 0.4f * diff
+        }
+        val it1 = items.iterator()
+        while (it1.hasNext()) {
+            val i = it1.next()
+            i[1] += i[3] * dt
+            val r = rings[i[0].toInt()]
+            if (abs(shown - r) < 0.05f && abs(angDiff(i[1], a)) * r < 0.08f) {
+                it1.remove()
+                if (i[2] == 0f) { score++; buzz(20) } else over = true
+            } else if (angDiff(i[1], a) in -0.2f..0f && i[2] == 0f) {
+                // verpasster Stern verschwindet nach einer Runde
+            }
+        }
+        if (items.size > 14) items.removeAt(0)
+    }
+
+    override fun tap(p: Offset, sz: Size) { lane = (lane + 1) % 3; buzz(8) }
+
+    override fun DrawScope.render() {
+        val R = size.minDimension / 2f * 0.96f
+        val c = center
+        fun at(ang: Float, r: Float) = Offset(c.x + cos(ang) * r * R, c.y + sin(ang) * r * R)
+        rings.forEachIndexed { k, r -> drawCircle(if (k == lane) Orb.Blue.copy(alpha = 0.45f) else Color(0xFF1B2433), r * R, c, style = Stroke(if (k == lane) 3f else 2f)) }
+        drawOrb(Orb.Iris, c, 0.12f * R)
+        items.forEach { i ->
+            val o = at(i[1], rings[i[0].toInt()])
+            if (i[2] == 0f) drawOrb(Orb.Amber, o, 0.035f * R) else {
+                drawLine(Brush.linearGradient(listOf(Color.Transparent, Orb.Coral), at(i[1] + 0.25f, rings[i[0].toInt()]), o), at(i[1] + 0.25f, rings[i[0].toInt()]), o, 8f, cap = StrokeCap.Round)
+                drawOrb(Orb.Rose, o, 0.04f * R)
+            }
+        }
+        for (k in 1..4) drawCircle(Orb.Blue.copy(alpha = 0.22f / k), 0.05f * R * (1f - k * 0.12f), at(a - k * 0.07f, shown))
+        drawOrb(Orb.Sky, at(a, shown), 0.055f * R)
+    }
+}
+
+/* ---------------- 4. Neigen: Kugel rollen ---------------- */
+
+class TiltGame : Game() {
+    override val usesTilt = true
+    private var x = 0f
+    private var y = 0f
+    private var vx = 0f
+    private var vy = 0f
+    private var ax = 0f
+    private var ay = 0f
+    private var tx = 0.4f
+    private var ty = 0f
+    private val holes = mutableListOf<FloatArray>() // x, y, Radius
+    private var timeLeft = 30f
+
+    private fun newTarget() {
+        do {
+            val a = Random.nextFloat() * TAU
+            val r = 0.2f + Random.nextFloat() * 0.55f
+            tx = cos(a) * r; ty = sin(a) * r
+        } while (hypot(tx - x, ty - y) < 0.35f)
+    }
+
+    override fun reset() { over = false; score = 0; x = 0f; y = 0f; vx = 0f; vy = 0f; holes.clear(); timeLeft = 30f; newTarget() }
+
+    override fun tilt(gx: Float, gy: Float) { ax = -gx; ay = gy }
 
     override fun step(dt: Float) {
         timeLeft -= dt
-        flash = (flash - dt).coerceAtLeast(0f)
-        if (timeLeft <= 0f) over = true
-    }
-
-    override fun crown(d: Float) {
-        v = ((v + d * 0.035f) % 100f + 100f) % 100f
-        val n = v.toInt()
-        if (n != lastInt) {
-            lastInt = n
-            buzz(if (n == code[idx]) 55 else 5)
+        if (timeLeft <= 0f) { over = true; return }
+        vx = (vx + ax * 0.09f * dt) * 0.985f
+        vy = (vy + ay * 0.09f * dt) * 0.985f
+        x += vx * dt; y += vy * dt
+        val d = hypot(x, y)
+        if (d > 0.86f) {
+            val nx = x / d; val ny = y / d
+            x = nx * 0.86f; y = ny * 0.86f
+            val dot = vx * nx + vy * ny
+            if (dot > 0) { vx -= 1.6f * dot * nx; vy -= 1.6f * dot * ny }
         }
-    }
-
-    override fun tap(p: Offset, sz: Size) {
-        if (lastInt == code[idx]) {
-            idx++
-            flash = 0.5f
-            buzz(120)
-            if (idx == 3) {
-                score += 1 + timeLeft.toInt()
-                level++
-                timeLeft = (timeLeft + 20f).coerceAtMost(60f)
-                newCode()
-            }
-        } else {
-            timeLeft -= 5f
-            buzz(250)
-        }
-    }
-
-    override fun hud() = "Stufe $level · ${timeLeft.toInt().coerceAtLeast(0)} s"
-    override fun big() = "%02d".format(lastInt)
-
-    override fun DrawScope.render() {
-        val R = size.minDimension / 2f
-        val c = center
-        val r1 = R * 0.84f
-        // Zeit als Ring
-        rotate(-90f) {
-            drawArc(Orb.Gold, 0f, 360f * (timeLeft / 60f).coerceIn(0f, 1f), false, Offset(c.x - R * 0.95f, c.y - R * 0.95f), Size(R * 1.9f, R * 1.9f), style = Stroke(5f, cap = StrokeCap.Round))
-        }
-        // Wählscheibe
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF1C2638), Color(0xFF0A0F18)), c, r1), r1, c)
-        rotate(-v * 3.6f, c) {
-            for (i in 0 until 100) {
-                val a = i * TAU / 100f - PI.toFloat() / 2f
-                val long = i % 10 == 0
-                val ra = r1 - 4f
-                val rb = r1 - if (long) 22f else 12f
-                drawLine(if (long) Color.White else Color(0xFF4A5A72), Offset(c.x + cos(a) * ra, c.y + sin(a) * ra), Offset(c.x + cos(a) * rb, c.y + sin(a) * rb), if (long) 3f else 1.5f)
-            }
-        }
-        drawCircle(Orb.Blue, 7f, Offset(c.x, c.y - r1 - 10f))
-        // Schlösser
-        for (k in 0 until 3) {
-            val o = Offset(c.x + (k - 1) * 30f * density, c.y + R * 0.42f)
-            if (k < idx) drawOrb(Orb.Sky, o, 10f * density) else drawCircle(Color(0xFF2A3448), 9f * density, o, style = Stroke(3f))
-        }
-        if (flash > 0f) drawCircle(Orb.Blue.copy(alpha = flash * 0.5f), r1, c)
-    }
-}
-
-/* ---------------- 4. Stopp genau ---------------- */
-
-class StopGame : Game() {
-    private var a = 0f
-    private var speed = 2.2f
-    private var dir = 1f
-    private var tz = 1f
-    private var tw = 0.7f
-    private var hit = 0f
-
-    override fun reset() { over = false; score = 0; a = -PI.toFloat() / 2f; speed = 2.2f; dir = 1f; tw = 0.7f; tz = Random.nextFloat() * TAU; hit = 0f }
-
-    override fun step(dt: Float) {
-        a += speed * dt * dir
-        hit = (hit - dt).coerceAtLeast(0f)
-    }
-
-    override fun tap(p: Offset, sz: Size) {
-        if (abs(angDiff(a, tz)) < tw / 2f) {
+        if (hypot(tx - x, ty - y) < 0.1f) {
             score++
-            tw = (tw * 0.9f).coerceAtLeast(0.14f)
-            speed = (speed * 1.07f).coerceAtMost(7f)
-            dir = -dir
-            var n: Float
-            do { n = Random.nextFloat() * TAU } while (abs(angDiff(n, a)) < 1.2f)
-            tz = n
-            hit = 0.3f
+            timeLeft = (timeLeft + 3f).coerceAtMost(30f)
             buzz(25)
-        } else {
-            over = true
+            if (score % 2 == 0) {
+                var hx: Float
+                var hy: Float
+                do {
+                    val a = Random.nextFloat() * TAU
+                    val r = 0.2f + Random.nextFloat() * 0.6f
+                    hx = cos(a) * r; hy = sin(a) * r
+                } while (hypot(hx - x, hy - y) < 0.3f)
+                holes += floatArrayOf(hx, hy, 0.05f)
+            }
+            newTarget()
         }
+        holes.forEach { it[2] = (it[2] + dt * 0.004f).coerceAtMost(0.11f) }
+        if (holes.any { hypot(it[0] - x, it[1] - y) < it[2] }) over = true
     }
 
+    override fun hud() = "$score  ·  ${timeLeft.toInt().coerceAtLeast(0)} s"
+
     override fun DrawScope.render() {
-        val R = size.minDimension / 2f
+        val R = size.minDimension / 2f * 0.96f
         val c = center
-        val r = R * 0.8f
-        val tl = Offset(c.x - r, c.y - r)
-        val sz = Size(r * 2, r * 2)
-        drawCircle(Color(0xFF0F1624), r, c, style = Stroke(26f))
-        val d0 = Math.toDegrees((tz - tw / 2f).toDouble()).toFloat()
-        val dw = Math.toDegrees(tw.toDouble()).toFloat()
-        drawArc(Orb.Gold.copy(alpha = 0.35f), d0, dw, false, tl, sz, style = Stroke(40f, cap = StrokeCap.Round))
-        drawArc(Orb.Gold, d0, dw, false, tl, sz, style = Stroke(22f, cap = StrokeCap.Round))
-        val tip = Offset(c.x + cos(a) * r, c.y + sin(a) * r)
-        drawLine(Brush.linearGradient(listOf(Color.Transparent, Color.White), c, tip), c, tip, 5f, cap = StrokeCap.Round)
-        drawOrb(Orb.Sky, tip, 14f * density)
-        drawOrb(Orb.Pearl, c, 16f * density, glow = false)
-        if (hit > 0f) drawCircle(Orb.Gold.copy(alpha = hit), r + 20f, c, style = Stroke(6f))
+        fun at(px: Float, py: Float) = Offset(c.x + px * R, c.y + py * R)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF162236), Color(0xFF080C14)), c, 0.92f * R), 0.92f * R, c)
+        drawCircle(Color(0xFF26324A), 0.92f * R, c, style = Stroke(3f))
+        rotate(-90f) {
+            drawArc(Orb.Gold, 0f, 360f * (timeLeft / 30f).coerceIn(0f, 1f), false, Offset(c.x - 0.97f * R, c.y - 0.97f * R), Size(1.94f * R, 1.94f * R), style = Stroke(5f, cap = StrokeCap.Round))
+        }
+        holes.forEach { h ->
+            drawCircle(Brush.radialGradient(listOf(Color.Black, Color.Black, Orb.Violet.copy(alpha = 0.5f), Color.Transparent), at(h[0], h[1]), h[2] * R * 1.5f), h[2] * R * 1.5f, at(h[0], h[1]))
+        }
+        drawOrb(Orb.Amber, at(tx, ty), 0.05f * R)
+        drawOrb(Orb.Pearl, at(x, y), 0.06f * R)
     }
 }
 
@@ -497,7 +517,7 @@ class WheelGame : Game() {
 }
 
 @Composable fun OrbitGameScreen() = GameScreen("orbit", "Orbit", "Krone oder Finger: ausweichen. Gold = 5 Punkte.", Orb.Sky) { OrbitGame() }
-@Composable fun PongGameScreen() = GameScreen("pong", "Ring-Pong", "Krone oder Finger: Ball im Kreis halten.", Orb.Pearl) { PongGame() }
-@Composable fun SafeGameScreen() = GameScreen("safe", "Tresor", "Krone drehen, beim kräftigen Klick tippen. Drei Zahlen pro Schloss.", Orb.Amber) { SafeGame() }
-@Composable fun StopGameScreen() = GameScreen("stop", "Stopp genau", "Tippen, wenn der Zeiger im goldenen Feld ist.", Orb.Iris) { StopGame() }
+@Composable fun ShieldGameScreen() = GameScreen("shield", "Schutzschild", "Krone dreht die Kanone. Drei Leben.", Orb.Sky) { ShieldGame() }
+@Composable fun HopGameScreen() = GameScreen("hop", "Sprung", "Tippen wechselt die Bahn. Gold sammeln, Kometen ausweichen.", Orb.Iris) { HopGame() }
+@Composable fun TiltGameScreen() = GameScreen("tilt", "Neigen", "Uhr kippen, Kugel ins Gold rollen. Schwarze Löcher meiden.", Orb.Amber) { TiltGame() }
 @Composable fun WheelGameScreen() = GameScreen("wheel", "Farbrad", "Krone dreht, Tippen springt eine Farbe weiter.", Orb.Rose) { WheelGame() }

@@ -59,9 +59,9 @@ fun OrbitApp(route: String? = null) {
         composable("plan") { TimetableScreen() }
         composable("now") { NowScreen() }
         composable("g_orbit") { OrbitGameScreen() }
-        composable("g_pong") { PongGameScreen() }
-        composable("g_safe") { SafeGameScreen() }
-        composable("g_stop") { StopGameScreen() }
+        composable("g_shield") { ShieldGameScreen() }
+        composable("g_hop") { HopGameScreen() }
+        composable("g_tilt") { TiltGameScreen() }
         composable("g_wheel") { WheelGameScreen() }
         composable("units") { UnitsScreen() }
         composable("molar") { MolarScreen() }
