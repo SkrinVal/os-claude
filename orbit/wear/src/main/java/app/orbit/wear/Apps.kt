@@ -50,6 +50,11 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.TrackChanges
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.SportsTennis
+import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.MenuBook
@@ -112,7 +117,10 @@ import kotlin.math.sqrt
 
 val Cream = Color(0xFFF4F3EF)
 
-val CATS = listOf("Galaxy & PC", "Schule & Rechnen", "Lernen", "Am Handgelenk", "Messen & Sport", "Latein")
+/** Für Rekorde in den Untertiteln. */
+var appCtx: android.content.Context? = null
+
+val CATS = listOf("Galaxy & PC", "Schule & Rechnen", "Lernen", "Am Handgelenk", "Messen & Sport", "Latein", "Spiele")
 
 data class Feature(
     val route: String,
@@ -158,6 +166,11 @@ val FEATURES = listOf(
     Feature("split", "Rechnung teilen", Icons.Filled.Receipt, 3, Color(0xFFF2F2F2), "geld trinkgeld bezahlen rechnung"),
     Feature("world", "Weltzeit", Icons.Filled.Public, 3, Color(0xFFF2F2F2), "uhrzeit städte zeitzone"),
     Feature("light", "Uhr-Licht", Icons.Filled.FlashlightOn, 3, Color(0xFFF2F2F2), "lampe hell licht"),
+    Feature("g_orbit", "Orbit", Icons.Filled.RocketLaunch, 6, Color(0xFF7BEFC1), "spiel orbit asteroiden ausweichen"),
+    Feature("g_pong", "Ring-Pong", Icons.Filled.SportsTennis, 6, Color(0xFF7BEFC1), "spiel pong ball"),
+    Feature("g_safe", "Tresor", Icons.Filled.Lock, 6, Color(0xFF7BEFC1), "spiel tresor zahlenschloss knacken"),
+    Feature("g_stop", "Stopp genau", Icons.Filled.TrackChanges, 6, Color(0xFF7BEFC1), "spiel reaktion stopp zeiger"),
+    Feature("g_wheel", "Farbrad", Icons.Filled.Palette, 6, Color(0xFF7BEFC1), "spiel farbe rad"),
     Feature("compass", "Kompass", Icons.Filled.Explore, 4, Color(0xFF7FD6FF), "norden richtung kompass"),
     Feature("level", "Wasserwaage", Icons.Filled.Straighten, 4, Color(0xFF7FD6FF), "neigung gerade wasserwaage"),
     Feature("noise", "Lärm-Messer", Icons.Filled.GraphicEq, 4, Color(0xFF7FD6FF), "laut lärm dezibel db"),
@@ -192,6 +205,7 @@ fun subFor(route: String): String = when (route) {
     "mirror" -> "Sehen und antippen"
     "plan" -> "WebUntis mit Entfall und Vertretung"
     "now" -> "Laufende Stunde, Restminuten"
+    "g_orbit", "g_pong", "g_safe", "g_stop", "g_wheel" -> (appCtx?.let { Scores.best(it, route.removePrefix("g_")) } ?: 0).let { if (it > 0) "Rekord $it" else "Neues Spiel" }
     "units" -> "Länge, Masse, Temperatur …"
     "molar" -> "Summenformel in g/mol"
     "pse" -> "Elemente mit Atommasse"

@@ -45,6 +45,7 @@ object Orb {
     val Iris = OrbPal(Color(0xFFF6EEFF), Color(0xFFC9B4FF), Color(0xFF8C6CF0), Color(0xFF4A2FA6), Color(0xFFB794FF), Color(0xFF170A3A))
     val Amber = OrbPal(Color(0xFFFFF6D6), Color(0xFFFFD24A), Color(0xFFD99A00), Color(0xFF7A5200), Color(0xFFFFD24A), Color(0xFF2E2000))
     val Rose = OrbPal(Color(0xFFFFE6EF), Color(0xFFFF8FB3), Color(0xFFD9507E), Color(0xFF7A1F3E), Color(0xFFFF8FB3), Color(0xFF3A0B1E))
+    val Mint = OrbPal(Color(0xFFE6FFF4), Color(0xFF7BEFC1), Color(0xFF22B98A), Color(0xFF0B5E45), Color(0xFF4FE0A8), Color(0xFF03241A))
     val Glass = OrbPal(Color(0x33FFFFFF), Color(0x1AFFFFFF), Color(0x0FFFFFFF), Color(0x08FFFFFF), Color(0x00000000), Color.White)
 
     /** Kategorie → Kugelfarbe. */
@@ -54,9 +55,10 @@ object Orb {
         2 -> Iris
         4 -> Amber
         5 -> Rose
+        6 -> Mint
         else -> Pearl
     }
-    val all = listOf(Sky, Pearl, Iris, Amber, Rose)
+    val all = listOf(Sky, Pearl, Iris, Amber, Rose, Mint)
 
     val Mist = Color(0xFF7F93AD)
     val Line = Color(0x14FFFFFF)

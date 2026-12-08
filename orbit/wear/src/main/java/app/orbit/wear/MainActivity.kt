@@ -16,6 +16,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Data.load(this)
+        appCtx = applicationContext
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
         }
@@ -57,6 +58,11 @@ fun OrbitApp(route: String? = null) {
         composable("mirror") { MirrorScreen() }
         composable("plan") { TimetableScreen() }
         composable("now") { NowScreen() }
+        composable("g_orbit") { OrbitGameScreen() }
+        composable("g_pong") { PongGameScreen() }
+        composable("g_safe") { SafeGameScreen() }
+        composable("g_stop") { StopGameScreen() }
+        composable("g_wheel") { WheelGameScreen() }
         composable("units") { UnitsScreen() }
         composable("molar") { MolarScreen() }
         composable("pse") { PseScreen() }
