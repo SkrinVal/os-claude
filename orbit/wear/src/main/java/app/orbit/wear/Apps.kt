@@ -50,6 +50,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.Shield
@@ -155,6 +156,7 @@ val FEATURES = listOf(
     Feature("lgram", "Latein-Grammatik", Icons.Filled.MenuBook, 5, Color(0xFFFF9B7A), "latein grammatik aci partizip ablativ"),
     Feature("lstamm", "Stammformen-Quiz", Icons.Filled.Quiz, 5, Color(0xFFFF9B7A), "latein stammformen perfekt ppp quiz"),
     Feature("lvok", "Latein-Vokabeln", Icons.Filled.Style, 5, Color(0xFFFF9B7A), "latein vokabeln karteikarten wortschatz"),
+    Feature("vibe", "Vibration", Icons.Filled.Vibration, 3, Color(0xFFC9B4FF), "vibration vibrieren dauer massage stufen puls"),
     Feature("stopwatch", "Stoppuhr", Icons.Filled.Timer, 3, Color(0xFFF2F2F2), "zeit runden stoppen"),
     Feature("timer", "Timer", Icons.Filled.HourglassBottom, 3, Color(0xFFF2F2F2), "countdown küche wecker minuten"),
     Feature("focus", "Fokus", Icons.Filled.SelfImprovement, 3, Color(0xFFF2F2F2), "pomodoro lernen konzentration"),
@@ -205,6 +207,7 @@ fun subFor(route: String): String = when (route) {
     "mirror" -> "Sehen und antippen"
     "plan" -> "WebUntis mit Entfall und Vertretung"
     "now" -> "Laufende Stunde, Restminuten"
+    "vibe" -> "Dauerhaft, 10 Stufen, 4 Muster"
     "g_orbit", "g_shield", "g_hop", "g_tilt", "g_wheel" -> (appCtx?.let { Scores.best(it, route.removePrefix("g_")) } ?: 0).let { if (it > 0) "Rekord $it" else "Neues Spiel" }
     "units" -> "Länge, Masse, Temperatur …"
     "molar" -> "Summenformel in g/mol"
