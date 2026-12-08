@@ -1,6 +1,14 @@
 package app.orbit.wear
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.filled.BubbleChart
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -20,12 +28,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +50,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
@@ -125,6 +130,7 @@ val FEATURES = listOf(
     Feature("findphone", "Handy finden", Icons.Filled.PhonelinkRing, 0, Color(0xFFFF5A1F), "suchen klingeln verloren"),
     Feature("mirror", "Handy-Bildschirm", Icons.Filled.Smartphone, 0, Color(0xFFFF5A1F), "bildschirm spiegeln handy bedienen fernsteuern display"),
     Feature("pc", "PC-Steuerung", Icons.Filled.Computer, 0, Color(0xFFFF5A1F), "pc computer maus touchpad tastatur folien präsentation herunterfahren"),
+    Feature("now", "Jetzt", Icons.Filled.Schedule, 1, Color(0xFF8CCBFF), "jetzt stunde restzeit wie lange noch pause nächste"),
     Feature("plan", "Stundenplan", Icons.Filled.CalendarMonth, 1, Color(0xFFFFC24A), "stundenplan webuntis untis schule stunde entfall vertretung raum"),
     Feature("calc", "Rechner", Icons.Filled.Calculate, 1, Color(0xFFFFC24A), "rechnen taschenrechner sinus wurzel"),
     Feature("formulas", "Formeln", Icons.Filled.Functions, 1, Color(0xFFFFC24A), "formel formelsammlung mathe physik chemie"),
@@ -185,6 +191,7 @@ fun subFor(route: String): String = when (route) {
     "pc" -> "Touchpad, Tastatur, Folien"
     "mirror" -> "Sehen und antippen"
     "plan" -> "WebUntis mit Entfall und Vertretung"
+    "now" -> "Laufende Stunde, Restminuten"
     "units" -> "Länge, Masse, Temperatur …"
     "molar" -> "Summenformel in g/mol"
     "pse" -> "Elemente mit Atommasse"
@@ -215,23 +222,25 @@ fun AppBubble(f: Feature, modifier: Modifier) {
     }
 }
 
-/** Suchfeld: dunkel, leuchtender Mikrofon-Knopf, Sprach-Welle. */
+/** Suchfeld: Glas, Rand im Farbverlauf, Mikrofon-Kugel, bewegte Sprach-Welle. */
 @Composable
 fun SearchPill(modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
+    val t by rememberInfiniteTransition(label = "welle").animateFloat(0f, 6.283f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "t")
     Row(
-        modifier.clip(shape).background(Color(0xFF161616)).border(1.dp, Color(0xFF2B2B2B), shape)
-            .clickable(onClick = onClick).padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+        modifier.clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xFF1A2233), Color(0xFF0C111C))))
+            .border(1.5.dp, Brush.sweepGradient(listOf(Orb.Blue, Orb.Violet, Orb.Pink, Orb.Blue)), shape)
+            .clickable(onClick = onClick).padding(start = 5.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(30.dp).clip(CircleShape).background(OC.Lav), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Mic, contentDescription = null, tint = Color(0xFF121212), modifier = Modifier.size(16.dp))
-        }
-        Spacer(Modifier.width(8.dp))
-        Text("Suchen", color = Cream, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.width(10.dp))
-        listOf(6, 12, 9, 5).forEach { h ->
-            Box(Modifier.padding(horizontal = 1.dp).size(3.dp, h.dp).clip(RoundedCornerShape(2.dp)).background(OC.Lav))
+        OrbIcon(Orb.Sky, Icons.Filled.Mic, 32.dp, glow = false)
+        Spacer(Modifier.width(9.dp))
+        Text("Suchen", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(12.dp))
+        listOf(Orb.Blue, Orb.Violet, Orb.Pink, Orb.Blue).forEachIndexed { i, c ->
+            val hh = 6f + 11f * ((sin(t + i * 0.9f) + 1f) / 2f)
+            Box(Modifier.padding(horizontal = 1.dp).size(3.dp, hh.dp).clip(RoundedCornerShape(2.dp)).background(c))
         }
     }
 }
@@ -240,20 +249,22 @@ fun SearchPill(modifier: Modifier = Modifier, onClick: () -> Unit) {
 @Composable
 fun ViewToggle(modifier: Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(50)).background(Color(0xE6222029)).padding(3.dp),
+        modifier.clip(RoundedCornerShape(50)).background(Color(0xD9141A26))
+            .border(1.dp, Orb.Blue.copy(alpha = 0.18f), RoundedCornerShape(50)).padding(3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        listOf(true to Icons.Filled.GridView, false to Icons.AutoMirrored.Filled.List).forEach { (g, ic) ->
+        listOf(true to Icons.Filled.BubbleChart, false to Icons.AutoMirrored.Filled.List).forEach { (g, ic) ->
             val on = Data.gridView == g
             Box(
-                Modifier.size(30.dp, 24.dp).clip(RoundedCornerShape(50)).background(if (on) OC.Lav else Color.Transparent)
+                Modifier.size(32.dp, 24.dp).clip(RoundedCornerShape(50))
+                    .background(if (on) Brush.radialGradient(listOf(Orb.Sky.c0, Orb.Sky.c1, Orb.Sky.c2)) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
                     .clickable {
                         Data.gridView = g
                         Data.save()
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(ic, contentDescription = if (g) "Waben" else "Liste", tint = if (on) OC.OnLav else OC.Dim, modifier = Modifier.size(15.dp))
+                Icon(ic, contentDescription = if (g) "Waben" else "Liste", tint = if (on) Orb.Sky.ink else Orb.Mist, modifier = Modifier.size(14.dp))
             }
         }
     }
@@ -261,10 +272,10 @@ fun ViewToggle(modifier: Modifier) {
 
 @Composable
 fun Apps(open: (String) -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    OrbitSpace {
         Crossfade(Data.gridView, label = "ansicht") { g -> if (g) HoneyGrid(open) else AppList(open) }
         Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp)
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(48.dp)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black))),
         )
         ViewToggle(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp))
@@ -273,11 +284,11 @@ fun Apps(open: (String) -> Unit) {
 
 @Composable
 private fun AppList(open: (String) -> Unit) {
-    ListScreen("Orbit") {
+    ListScreen("Orbit", space = false) {
         item { SearchPill(Modifier.padding(bottom = 4.dp)) { open("voice") } }
         CATS.forEachIndexed { ci, cat ->
             item { SectionLabel(cat) }
-            items(FEATURES.filter { it.cat == ci }) { f -> AppChip(f.name, subFor(f.route), f.icon) { open(f.route) } }
+            items(FEATURES.filter { it.cat == ci }) { f -> AppChip(f.name, subFor(f.route), f.icon, Orb.forCat(f.cat)) { open(f.route) } }
         }
         item { Spacer(Modifier.height(30.dp)) }
     }
@@ -288,9 +299,8 @@ private fun AppList(open: (String) -> Unit) {
 private class Slot(val f: Feature?, val label: String?, val x: Float, val y: Float, val w: Float, val h: Float)
 
 /**
- * Symbole in Wabenreihen (3 und 4 abwechselnd), nach Kategorie gruppiert.
- * Alles in einem einzigen Zeichenvorgang: Scrollen zeichnet nur neu, ohne Neuaufbau.
- * Zum Rand hin werden die Symbole kleiner und rücken zur Mitte, wie beim Launcher der Pixel Watch.
+ * Glas-Kugeln in Wabenreihen (3 und 4 abwechselnd), nach Kategorie gruppiert.
+ * Die Kugeln sind vorgezeichnet; Scrollen setzt nur Bilder ein. Zum Rand hin kleiner, wie beim Pixel-Launcher.
  */
 @Composable
 private fun HoneyGrid(open: (String) -> Unit) {
@@ -299,26 +309,31 @@ private fun HoneyGrid(open: (String) -> Unit) {
     val painters = FEATURES.map { rememberVectorPainter(it.icon) }
     val micPainter = rememberVectorPainter(Icons.Filled.Mic)
     val measurer = rememberTextMeasurer()
-    val catStyle = TextStyle(color = OC.Dim, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-    val searchStyle = TextStyle(color = Color(0xFFF4F3EF), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    val density = LocalDensity.current
+    val catStyle = TextStyle(color = Orb.Mist, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+    val searchStyle = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     val catLayouts = remember { CATS.map { measurer.measure(it.uppercase(), catStyle) } }
     val searchLayout = remember { measurer.measure("Suchen", searchStyle) }
-    val darkTint = remember { ColorFilter.tint(Color(0xFF121212)) }
+    val palIdx = remember { FEATURES.map { Orb.all.indexOf(Orb.forCat(it.cat)).coerceAtLeast(1) } }
+    val inks = remember { Orb.all.map { ColorFilter.tint(it.ink) } }
+    val t by rememberInfiniteTransition(label = "welle").animateFloat(0f, 6.283f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "t")
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
-        val icon = w * 0.2f
-        val step = icon + w * 0.04f
-        val rowStep = step * 0.88f
+        val icon = w * 0.19f
+        val step = icon + w * 0.05f
+        val rowStep = step * 0.87f
+        val orbs = remember(icon) { Orb.all.map { orbBitmap(it, icon.roundToInt(), density) } }
+        val micOrb = remember(icon) { orbBitmap(Orb.Sky, (icon * 0.42f).roundToInt(), density) }
         val slots = remember(w, h) {
             val list = mutableListOf<Slot>()
-            var y = h * 0.16f
-            list += Slot(null, "search", w * 0.22f, y, w * 0.56f, icon * 0.62f)
-            y += icon * 1.0f
+            var y = h * 0.15f
+            list += Slot(null, "search", w * 0.21f, y, w * 0.58f, icon * 0.6f)
+            y += icon * 1.08f
             CATS.forEachIndexed { ci, cat ->
-                list += Slot(null, cat, w * 0.1f, y, w * 0.8f, icon * 0.4f)
-                y += icon * 0.5f
+                list += Slot(null, cat, w * 0.1f, y, w * 0.8f, icon * 0.3f)
+                y += icon * 0.42f
                 val fs = FEATURES.filter { it.cat == ci }
                 var i = 0
                 var row = 0
@@ -333,7 +348,7 @@ private fun HoneyGrid(open: (String) -> Unit) {
                     row++
                     y += rowStep
                 }
-                y += icon * 0.25f
+                y += icon * 0.22f
             }
             list += Slot(null, "end", 0f, y + h * 0.1f, 1f, 1f)
             list
@@ -354,9 +369,9 @@ private fun HoneyGrid(open: (String) -> Unit) {
             val dy = (cy - h / 2f) / (h / 2f)
             val dx = (cx - w / 2f) / (w / 2f)
             val r = sqrt(dx * dx * 0.55f + dy * dy)
-            val sc = if (r < 0.6f) 1f else (1f - (r - 0.6f) / 0.48f).coerceIn(0f, 1f)
-            val px = cx - (cx - w / 2f) * (1f - sc) * 0.3f
-            val py = cy - (cy - h / 2f) * (1f - sc) * 0.35f
+            val sc = if (r < 0.58f) 1f else (1f - (r - 0.58f) / 0.46f).coerceIn(0f, 1f)
+            val px = cx - (cx - w / 2f) * (1f - sc) * 0.32f
+            val py = cy - (cy - h / 2f) * (1f - sc) * 0.36f
             return floatArrayOf(px, py, sc)
         }
 
@@ -386,50 +401,63 @@ private fun HoneyGrid(open: (String) -> Unit) {
                 if (s.y - o > h + icon || s.y + s.h - o < -icon) continue
                 val (px, py, sc) = place(s, o)
                 if (sc <= 0.02f) continue
-                val a = (sc * 1.4f).coerceIn(0f, 1f)
+                val a = (sc * 1.5f).coerceIn(0f, 1f)
                 val f = s.f
                 when {
                     f != null -> {
                         val fi = featIndex.getValue(f.route)
-                        val r = s.w / 2f * sc
-                        // Helle Scheibe: Galaxy & PC hellblau, alles andere cremeweiß, Symbol dunkel.
-                        drawCircle(if (f.cat == 0) OC.Lav else Cream, r, Offset(px, py), alpha = a)
-                        val isz = r * 0.95f
+                        val pi = palIdx[fi]
+                        placeOrb(orbs[pi], px, py, sc, a)
+                        val isz = s.w / 2f * sc * 0.84f
                         translate(px - isz / 2f, py - isz / 2f) {
-                            with(painters[fi]) { draw(Size(isz, isz), alpha = a, colorFilter = darkTint) }
+                            with(painters[fi]) { draw(Size(isz, isz), alpha = a, colorFilter = inks[pi]) }
                         }
                     }
                     s.label == "search" -> {
-                        // Dunkles Feld, leuchtender Mikrofon-Knopf links, „Suchen“, Sprach-Welle rechts.
+                        // Glasfeld mit Rand im Farbverlauf, Mikrofon-Kugel, bewegte Sprach-Welle.
                         scale(sc, Offset(px, py)) {
                             val ww = s.w
                             val hh = s.h
                             val l = px - ww / 2f
-                            val t = py - hh / 2f
-                            drawRoundRect(Color(0xFF161616), Offset(l, t), Size(ww, hh), CornerRadius(hh / 2f), alpha = a)
-                            drawRoundRect(Color(0xFF2B2B2B), Offset(l, t), Size(ww, hh), CornerRadius(hh / 2f), alpha = a, style = Stroke(2f))
+                            val tp = py - hh / 2f
+                            drawRoundRect(Orb.Violet, Offset(l - 6f, tp - 6f), Size(ww + 12f, hh + 12f), CornerRadius(hh), alpha = a * 0.10f)
+                            drawRoundRect(
+                                Brush.verticalGradient(listOf(Color(0xFF1A2233), Color(0xFF0C111C)), tp, tp + hh),
+                                Offset(l, tp), Size(ww, hh), CornerRadius(hh / 2f), alpha = a,
+                            )
+                            drawRoundRect(
+                                Brush.sweepGradient(listOf(Orb.Blue, Orb.Violet, Orb.Pink, Orb.Blue), Offset(px, py)),
+                                Offset(l, tp), Size(ww, hh), CornerRadius(hh / 2f), alpha = a, style = Stroke(3f),
+                            )
                             val mr = hh * 0.37f
                             val mc = Offset(l + hh / 2f, py)
-                            drawCircle(OC.Lav, mr + 14f, mc, alpha = a * 0.12f)
-                            drawCircle(OC.Lav, mr + 6f, mc, alpha = a * 0.22f)
-                            drawCircle(OC.Lav, mr, mc, alpha = a)
-                            val isz = mr * 1.05f
+                            placeOrb(micOrb, mc.x, mc.y, 1f, a)
+                            val isz = mr * 1.1f
                             translate(mc.x - isz / 2f, mc.y - isz / 2f) {
-                                with(micPainter) { draw(Size(isz, isz), alpha = a, colorFilter = darkTint) }
+                                with(micPainter) { draw(Size(isz, isz), alpha = a, colorFilter = inks[0]) }
                             }
-                            drawText(searchLayout, topLeft = Offset(mc.x + mr + 12f, py - searchLayout.size.height / 2f), alpha = a)
-                            val bars = floatArrayOf(0.35f, 0.75f, 0.5f, 0.25f)
-                            bars.forEachIndexed { i, b ->
-                                val bh = hh * 0.42f * b + 6f
-                                val bx = l + ww - hh * 0.55f - (3 - i) * 9f
-                                drawRoundRect(OC.Lav, Offset(bx, py - bh / 2f), Size(5f, bh), CornerRadius(3f), alpha = a * (0.5f + b * 0.5f))
+                            drawText(searchLayout, topLeft = Offset(mc.x + mr + 14f, py - searchLayout.size.height / 2f), alpha = a)
+                            Orb.Ring.plus(Orb.Blue).forEachIndexed { i, c ->
+                                val bh = hh * 0.4f * (0.35f + 0.65f * ((sin(t + i * 0.9f) + 1f) / 2f))
+                                val bx = l + ww - hh * 0.5f - (3 - i) * 10f
+                                drawRoundRect(c, Offset(bx, py - bh / 2f), Size(5f, bh), CornerRadius(3f), alpha = a)
                             }
                         }
                     }
                     else -> {
                         val tl = catLayouts[CATS.indexOf(s.label)]
                         scale(sc, Offset(px, py)) {
-                            drawText(tl, topLeft = Offset(px - tl.size.width / 2f, py - tl.size.height / 2f), alpha = a)
+                            val half = tl.size.width / 2f
+                            drawText(tl, topLeft = Offset(px - half, py - tl.size.height / 2f), alpha = a)
+                            val lw = 22f * density.density
+                            drawLine(
+                                Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF3B5576)), px - half - 10f - lw, px - half - 10f),
+                                Offset(px - half - 10f - lw, py), Offset(px - half - 10f, py), 2f, alpha = a,
+                            )
+                            drawLine(
+                                Brush.horizontalGradient(listOf(Color(0xFF3B5576), Color.Transparent), px + half + 10f, px + half + 10f + lw),
+                                Offset(px + half + 10f, py), Offset(px + half + 10f + lw, py), 2f, alpha = a,
+                            )
                         }
                     }
                 }

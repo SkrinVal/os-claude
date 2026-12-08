@@ -41,8 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -206,26 +209,57 @@ fun VoiceScreen(open: (String) -> Unit) {
         return
     }
 
+    val tr = rememberInfiniteTransition(label = "suche")
+    val spin by tr.animateFloat(0f, 360f, infiniteRepeatable(tween(if (phase == "thinking") 1500 else 6000, easing = LinearEasing)), label = "spin")
+    val wave by tr.animateFloat(0f, 6.283f, infiniteRepeatable(tween(800, easing = LinearEasing)), label = "wave")
+    val breathe by tr.animateFloat(0f, 6.283f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "atem")
+    val lv by animateFloatAsState(level, tween(120), label = "lv")
+    val barCols = listOf(Color(0xFF6CB8FF), Color(0xFF8CA6FF), Color(0xFFB794FF), Color(0xFFD890D9), Color(0xFFFF8FB3), Color(0xFFFFB08F), Color(0xFFFFC27A))
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        GlowRing(level, phase == "thinking", Modifier.fillMaxSize())
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier.size(46.dp).clip(CircleShape).background(Color(0xFF1C1A24)).clickable { phase = "go" },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Mic, contentDescription = "Sprechen", tint = Color.White, modifier = Modifier.size(24.dp)) }
+        // Farbnebel, dreht sich; dazu atmender schwarzer Kern und leuchtender Ring
+        Canvas(Modifier.fillMaxSize().blur(30.dp)) {
+            rotate(spin) {
+                drawCircle(
+                    Brush.sweepGradient(listOf(Color(0xFF6CB8FF), Color(0xFFB794FF), Color(0xFFFF8FB3), Color(0xFFFFC27A), Color(0xFF6CB8FF)), center),
+                    size.minDimension * 0.42f, center, alpha = 0.6f + 0.25f * lv,
+                )
+            }
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            val r = size.minDimension * (0.32f + 0.012f * sin(breathe) + 0.03f * lv)
+            drawCircle(Color.Black, r, center)
+            rotate(spin * 2f) {
+                drawCircle(
+                    Brush.sweepGradient(listOf(Color(0xFF6CB8FF), Color(0xFFB794FF), Color(0xFFFF8FB3), Color(0xFF6CB8FF)), center),
+                    r + 2.dp.toPx(), center, style = Stroke(3.dp.toPx()),
+                )
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { phase = "go" }) {
+            Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                barCols.forEachIndexed { i, c ->
+                    val active = phase == "listening" || phase == "thinking"
+                    val k = if (active) (0.3f + 0.7f * ((sin(wave + i * 0.7f) + 1f) / 2f)) * (0.55f + 0.45f * lv.coerceAtLeast(0.3f)) else 0.18f
+                    Box(Modifier.padding(horizontal = 2.5.dp).size(5.dp, (44f * k).coerceAtLeast(5f).dp).clip(RoundedCornerShape(3.dp)).background(c))
+                }
+            }
             Text(
                 when (phase) {
-                    "listening" -> text.ifEmpty { "Sprich jetzt" }
-                    "thinking" -> text.ifEmpty { "Einen Moment" }
+                    "listening" -> text.ifEmpty { "Sprich jetzt" }.let { if (text.isNotEmpty()) "„$it“" else it }
+                    "thinking" -> text.ifEmpty { "Einen Moment" }.let { if (text.isNotEmpty()) "„$it“" else it }
                     "noperm" -> "Mikrofon nicht erlaubt. Tippen zum erneut Fragen."
                     "unavailable" -> "Spracherkennung auf der Uhr nicht verfügbar."
-                    "error" -> "Nichts verstanden. Mikrofon antippen."
-                    else -> "Mikrofon antippen"
+                    "error" -> "Nichts verstanden. Tippen zum Sprechen."
+                    else -> "Tippen zum Sprechen"
                 },
-                color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 10.dp, start = 34.dp, end = 34.dp),
+                color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 3,
+                modifier = Modifier.padding(top = 14.dp, start = 44.dp, end = 44.dp),
+            )
+            Text(
+                if (phase == "thinking") "SUCHE" else "ICH HÖRE ZU",
+                color = Color(0xFF7F93AD), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.4.sp,
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
-        CurvedTime()
     }
 }

@@ -22,18 +22,18 @@ import java.time.LocalDate
 
 /** Farben nach dem Pixel-Zifferblatt: Lavendel auf Schwarz, gedeckte Flächen. */
 object OC {
-    // Entwurf A: Schwarz, Cremeweiß, Hellblau.
-    val Lav = Color(0xFF6CB8FF)
-    val LavDeep = Color(0xFF1C6FC2)
-    val OnLav = Color(0xFF0B1B33)
-    val Pill = Color(0xFF262626)
-    val Bubble = Color(0xFF161616)
-    val Track = Color(0xFF2B2B2B)
+    // Orbit-Stil: Weltall-Schwarz, Glas, Hellblau mit Violett und Rosa als Leuchten.
+    val Lav = Color(0xFF8CCBFF)
+    val LavDeep = Color(0xFF3E8EF0)
+    val OnLav = Color(0xFF06152B)
+    val Pill = Color(0x338CCBFF)
+    val Bubble = Color(0x14FFFFFF)
+    val Track = Color(0xFF1B2433)
     val Glow = Color(0x00000000)
-    val Dim = Color(0xFF9A9A9A)
+    val Dim = Color(0xFF7F93AD)
     val Ok = Color(0xFF7BD88F)
-    val Warn = Color(0xFFFFC24A)
-    val Crit = Color(0xFFFF6B5F)
+    val Warn = Color(0xFFFFC857)
+    val Crit = Color(0xFFFF7A8A)
 }
 
 fun Context.buzz(vararg pattern: Long) {

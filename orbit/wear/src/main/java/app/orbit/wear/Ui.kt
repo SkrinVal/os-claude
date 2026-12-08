@@ -2,6 +2,7 @@ package app.orbit.wear
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -111,17 +112,13 @@ fun Screen(
     onRotary: ((Int) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val base = Modifier
-        .fillMaxSize()
-        .background(Color.Black)
-        .background(Brush.verticalGradient(listOf(OC.Glow, Color.Transparent), startY = 0f, endY = 260f))
-    Box(if (onRotary != null) base.rotary(onRotary) else base) {
+    val base = Modifier.fillMaxSize()
+    OrbitSpace(if (onRotary != null) base.rotary(onRotary) else base) {
         CurvedTime()
         Text(
             title.uppercase(),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp),
-            color = OC.Lav, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            color = OC.Dim, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.4.sp,
         )
         Column(
             modifier = Modifier
@@ -214,9 +211,9 @@ fun Ring(modifier: Modifier, progress: Float, color: Color, stroke: Dp = 8.dp) {
 }
 
 @Composable
-fun ListScreen(title: String, content: ScalingLazyListScope.() -> Unit) {
+fun ListScreen(title: String, space: Boolean = true, content: ScalingLazyListScope.() -> Unit) {
     val st = rememberScalingLazyListState()
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    val body: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
         ScalingLazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = st,
@@ -225,8 +222,8 @@ fun ListScreen(title: String, content: ScalingLazyListScope.() -> Unit) {
         ) {
             item {
                 Text(
-                    title.uppercase(), color = OC.Lav, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, letterSpacing = 2.sp, modifier = Modifier.padding(bottom = 4.dp),
+                    title.uppercase(), color = OC.Dim, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+                    letterSpacing = 2.6.sp, modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
             content()
@@ -234,6 +231,7 @@ fun ListScreen(title: String, content: ScalingLazyListScope.() -> Unit) {
         TopScrim()
         CurvedTime()
     }
+    if (space) OrbitSpace(content = body) else Box(Modifier.fillMaxSize(), content = body)
 }
 
 /** Schwarzer Verlauf oben, damit Listeninhalt nicht unter der Uhrzeit durchscheint. */
@@ -241,37 +239,37 @@ fun ListScreen(title: String, content: ScalingLazyListScope.() -> Unit) {
 fun TopScrim() {
     Box(
         Modifier.fillMaxWidth().height(34.dp)
-            .background(Brush.verticalGradient(listOf(Color.Black, Color.Black, Color.Transparent))),
+            .background(Brush.verticalGradient(listOf(Color(0xF2050A12), Color(0xCC050A12), Color.Transparent))),
     )
 }
 
 @Composable
 fun SectionLabel(text: String) {
     Text(
-        text.uppercase(), color = OC.Dim, fontSize = 9.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.8.sp,
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+        text.uppercase(), color = OC.Dim, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.4.sp,
+        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
     )
 }
 
 /** Listeneintrag mit Symbol im Lavendel-Kreis. */
 @Composable
-fun AppChip(name: String, sub: String, icon: ImageVector, onClick: () -> Unit) {
+fun AppChip(name: String, sub: String, icon: ImageVector, pal: OrbPal = Orb.Pearl, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(30.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(OC.Bubble)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color(0x06FFFFFF))))
+            .border(1.dp, Color(0x14FFFFFF), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 7.dp, vertical = 7.dp),
+            .padding(start = 7.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFFF4F3EF)), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = Color(0xFF121212), modifier = Modifier.size(20.dp))
-        }
-        Spacer(Modifier.width(10.dp))
+        OrbIcon(pal, icon, 40.dp, glow = false)
+        Spacer(Modifier.width(11.dp))
         Column {
-            Text(name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-            if (sub.isNotEmpty()) Text(sub, color = OC.Dim, fontSize = 11.sp, maxLines = 1)
+            Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            if (sub.isNotEmpty()) Text(sub, color = OC.Dim, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

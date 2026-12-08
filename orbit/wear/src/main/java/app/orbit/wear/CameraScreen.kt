@@ -3,6 +3,18 @@ package app.orbit.wear
 import android.graphics.BitmapFactory
 import android.view.WindowManager
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -100,7 +112,7 @@ object CamLink {
 @Composable
 private fun CamBtn(icon: ImageVector, desc: String, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier.size(38.dp).clip(CircleShape).background(Color(0x99000000)).clickable(onClick = onClick),
+        modifier.size(38.dp).clip(CircleShape).background(Color(0x73000000)).border(1.dp, Color(0x40FFFFFF), CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, contentDescription = desc, tint = Color.White, modifier = Modifier.size(20.dp)) }
 }
@@ -271,28 +283,50 @@ fun CameraScreen() {
             Text("$count", color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.Center))
         }
 
-        Text(
-            String.format(Locale.GERMAN, "%.1f×", zoom) + (if (CamLink.wifi) " · WLAN" else "") + if (CamLink.shots > 0) " · ${CamLink.shots}" else "",
-            color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 20.dp)
-                .clip(RoundedCornerShape(50)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 3.dp),
-        )
-        CamBtn(Icons.Filled.Cameraswitch, "Kamera wechseln", Modifier.align(BiasAlignment(-0.9f, 0f))) {
+        // Dunkler Rand, damit die Knöpfe auf jedem Bild lesbar sind
+        Box(Modifier.fillMaxSize().background(Brush.radialGradient(0.55f to Color.Transparent, 1f to Color(0x8C000000))))
+        // Zoom-Bogen links: 1× unten bis 8× oben
+        Canvas(Modifier.fillMaxSize()) {
+            val r = size.minDimension / 2f - 14.dp.toPx()
+            val tl = Offset(center.x - r, center.y - r)
+            val sz = Size(r * 2, r * 2)
+            drawArc(Color(0x59000000), 150f, 60f, false, tl, sz, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(Color.White, 150f, 60f * ((zoom - 1f) / 7f).coerceIn(0.02f, 1f), false, tl, sz, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
+        }
+        val blink by rememberInfiniteTransition(label = "rec").animateFloat(1f, 0.25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "b")
+        Row(
+            Modifier.align(Alignment.TopCenter).padding(top = 20.dp).clip(RoundedCornerShape(50)).background(Color(0x80000000))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFFF5A5A).copy(alpha = if (CamLink.frame != null) blink else 0.3f)))
+            Text(" " + String.format(Locale.GERMAN, "%.1f×", zoom), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            if (CamLink.wifi) Text("  WLAN", color = Orb.Blue, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+            if (CamLink.shots > 0) Text("  · ${CamLink.shots}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        CamBtn(Icons.Filled.Cameraswitch, "Kamera wechseln", Modifier.align(BiasAlignment(0.72f, -0.5f))) {
             resetView()
             scope.launch { PhoneLink.send(ctx, "/orbit/cam/cmd", "flip") }
         }
         CamBtn(
             when (timer) { 3 -> Icons.Filled.Timer3; 10 -> Icons.Filled.Timer10; else -> Icons.Filled.Timer },
-            "Selbstauslöser", Modifier.align(BiasAlignment(0.9f, 0f)),
+            "Selbstauslöser", Modifier.align(BiasAlignment(0.9f, 0.05f)),
         ) { timer = when (timer) { 0 -> 3; 3 -> 10; else -> 0 } }
-        CamBtn(if (CamLink.flash) Icons.Filled.FlashOn else Icons.Filled.FlashOff, "Blitz", Modifier.align(BiasAlignment(-0.62f, -0.62f))) {
-            scope.launch { PhoneLink.send(ctx, "/orbit/cam/cmd", "flash") }
+        Box(
+            Modifier.align(BiasAlignment(0.72f, 0.58f)).size(38.dp).clip(CircleShape)
+                .then(if (CamLink.flash) Modifier else Modifier.background(Color(0x73000000)).border(1.dp, Color(0x40FFFFFF), CircleShape))
+                .clickable { scope.launch { PhoneLink.send(ctx, "/orbit/cam/cmd", "flash") } },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (CamLink.flash) Canvas(Modifier.fillMaxSize()) { drawOrb(Orb.Amber, center, size.minDimension / 2f, glow = false) }
+            Icon(if (CamLink.flash) Icons.Filled.FlashOn else Icons.Filled.FlashOff, contentDescription = "Blitz", tint = if (CamLink.flash) Orb.Amber.ink else Color.White, modifier = Modifier.size(19.dp))
         }
         Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(56.dp)
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(60.dp)
                 .clip(CircleShape).border(4.dp, Color.White, CircleShape).padding(6.dp)
-                .clip(CircleShape).background(if (count > 0) OC.Lav else Color.White)
                 .clickable { shoot() },
-        )
+        ) {
+            Canvas(Modifier.fillMaxSize()) { drawOrb(if (count > 0) Orb.Sky else Orb.Pearl, center, size.minDimension / 2f, glow = false) }
+        }
     }
 }

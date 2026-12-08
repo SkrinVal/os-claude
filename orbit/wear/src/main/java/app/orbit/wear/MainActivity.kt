@@ -56,6 +56,7 @@ fun OrbitApp(route: String? = null) {
         composable("pcmore") { PcMoreScreen() }
         composable("mirror") { MirrorScreen() }
         composable("plan") { TimetableScreen() }
+        composable("now") { NowScreen() }
         composable("units") { UnitsScreen() }
         composable("molar") { MolarScreen() }
         composable("pse") { PseScreen() }
