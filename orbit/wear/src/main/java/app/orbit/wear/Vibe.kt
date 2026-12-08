@@ -11,6 +11,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -140,46 +141,47 @@ fun VibeScreen() {
             }
             // Kugel, die mit der Stärke zittert und leuchtet
             val shake = if (on) sin(ph * 6f) * level * 0.25f else 0f
-            val br = size.minDimension * (0.2f + if (on) 0.015f * sin(ph) * level / 5f else 0f)
-            val c = Offset(center.x + shake.dp.toPx(), center.y)
+            val br = size.minDimension * (0.17f + if (on) 0.015f * sin(ph) * level / 5f else 0f)
+            val c = Offset(center.x + shake.dp.toPx(), center.y - 14.dp.toPx())
             if (on) {
-                rotate(spin, center) {
+                rotate(spin, c) {
                     drawCircle(
-                        Brush.sweepGradient(listOf(Orb.Blue, Orb.Violet, Orb.Pink, Orb.Blue), center),
-                        br * 1.55f, center, alpha = 0.18f + 0.04f * level,
+                        Brush.sweepGradient(listOf(Orb.Blue, Orb.Violet, Orb.Pink, Orb.Blue), c),
+                        br * 1.55f, c, alpha = 0.18f + 0.04f * level,
                     )
                 }
                 for (k in 1..3) drawCircle(Orb.Violet.copy(alpha = 0.25f / k), br * (1f + k * 0.18f + 0.06f * sin(ph + k)), c, style = Stroke(2.dp.toPx()))
             }
             drawOrb(if (on) Orb.Iris else Orb.Glass, c, br, glow = on)
         }
-        Column(Modifier.align(Alignment.Center).clickable { on = !on; if (!on) vib?.cancel() }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(Alignment.Center).padding(bottom = 28.dp).clip(CircleShape).clickable { on = !on; if (!on) vib?.cancel() }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 "$level",
-                style = TextStyle(brush = Brush.verticalGradient(listOf(Color.White, if (on) Color(0xFFE6DCFF) else OC.Dim)), fontSize = 46.sp, fontWeight = FontWeight.Black),
+                style = TextStyle(brush = Brush.verticalGradient(listOf(Color.White, if (on) Color(0xFFE6DCFF) else OC.Dim)), fontSize = 40.sp, fontWeight = FontWeight.Black),
             )
             Text(if (on) "STOPP" else "START", color = if (on) Color.White else Orb.Blue, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
         }
         Text(
             if (on && left > 0) "VIBRATION · aus in %d:%02d".format(left / 60, left % 60) else "VIBRATION",
             color = OC.Dim, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 30.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 34.dp),
         )
-        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                PATTERNS.forEachIndexed { i, p -> Pill(p, pattern == i) { pattern = i } }
-            }
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(
-                Modifier.clip(CircleShape).clickable { auto = (auto + 1) % AUTO_OFF.size }.padding(horizontal = 8.dp, vertical = 2.dp),
+                Modifier.clip(CircleShape).background(Color(0x1FFFFFFF)).clickable { pattern = (pattern + 1) % PATTERNS.size }
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
             ) {
+                Text("Muster: ${PATTERNS[pattern]}  ›", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Box(Modifier.clip(CircleShape).clickable { auto = (auto + 1) % AUTO_OFF.size }.padding(horizontal = 8.dp, vertical = 2.dp)) {
                 Text(
-                    if (AUTO_OFF[auto] == 0) "Automatisch aus: nie" else "Automatisch aus: ${AUTO_OFF[auto]} min",
+                    if (AUTO_OFF[auto] == 0) "Aus nach: nie" else "Aus nach: ${AUTO_OFF[auto]} min",
                     color = OC.Dim, fontSize = 10.sp, fontWeight = FontWeight.Bold,
                 )
             }
         }
         if (vib?.hasAmplitudeControl() == false) {
-            Text("Stärke über Takt", color = OC.Warn, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 44.dp))
+            Text("Stärke über Takt", color = OC.Warn, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 48.dp))
         }
         Box(Modifier.size(0.dp))
     }
