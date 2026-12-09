@@ -70,6 +70,7 @@ object TT {
         json = s
         err = ""
         ctx.getSharedPreferences("orbit", Context.MODE_PRIVATE).edit().putString("tt", s).apply()
+        runCatching { androidx.wear.tiles.TileService.getUpdater(ctx).requestUpdate(TimetableTile::class.java) }
     }
 }
 
@@ -125,7 +126,37 @@ private fun StatusChip(text: String, c: Color) {
     ) { Text(text, color = c, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
 }
 
-/** Stundenplan: Tagesleiste, Zeitachse, laufende Stunde als leuchtende Glas-Karte. */
+private fun stColor(l: Lesson, past: Boolean) = when (l.st) {
+    "entfall" -> Orb.Coral
+    "vertretung" -> Orb.Gold
+    "raum" -> Orb.Blue
+    else -> if (past) Color(0xFF3A4658) else subjColor(l.su)
+}
+
+/** Kurzname fürs Wochenraster: erste Buchstaben, höchstens 3. */
+private fun short(su: String): String {
+    val w = su.split(' ', '-', '_').filter { it.isNotBlank() }
+    return if (w.size >= 2) (w[0].take(1) + w[1].take(1)).uppercase() else su.take(3)
+}
+
+@Composable
+private fun ModeTabs(mode: Int, onMode: (Int) -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF)).padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        listOf("Tag", "Woche", "Zahlen").forEachIndexed { i, t ->
+            val on = mode == i
+            Box(
+                Modifier.clip(RoundedCornerShape(50))
+                    .background(if (on) Brush.radialGradient(listOf(Orb.Sky.c0, Orb.Sky.c1, Orb.Sky.c2)) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
+                    .clickable { onMode(i) }.padding(horizontal = 10.dp, vertical = 4.dp),
+            ) { Text(t, color = if (on) Orb.Sky.ink else OC.Dim, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) }
+        }
+    }
+}
+
+/** Stundenplan: Tag (mit Infotexten), Woche (Raster), Zahlen (Statistik). */
 @Composable
 fun TimetableScreen() {
     val ctx = LocalContext.current
@@ -133,11 +164,15 @@ fun TimetableScreen() {
     val now = rememberNow()
     val scope = rememberCoroutineScope()
     var dayIdx by remember { mutableIntStateOf(-1) }
+    var mode by remember { mutableIntStateOf(0) }
+    var open by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         if (!PhoneLink.send(ctx, "/orbit/tt/get")) TT.err = PhoneLink.OFFLINE
     }
-    val days = TT.json?.let { runCatching { JSONObject(it).getJSONArray("days") }.getOrNull() }
-    val at = TT.json?.let { runCatching { JSONObject(it).optString("at") }.getOrNull() }.orEmpty()
+    val root = TT.json?.let { runCatching { JSONObject(it) }.getOrNull() }
+    val days = root?.optJSONArray("days")
+    val stats = root?.optJSONObject("stats")?.takeIf { it.has("year") }
+    val at = root?.optString("at").orEmpty()
     val today = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE).toInt()
     val count = days?.length() ?: 0
     LaunchedEffect(count) {
@@ -148,103 +183,237 @@ fun TimetableScreen() {
     val nowMin = now.hour * 60 + now.minute
 
     ListScreen("Stundenplan") {
+        item { ModeTabs(mode) { mode = it } }
         if (days == null || count == 0) {
             item { Text(TT.err.ifEmpty { "Lade vom Galaxy …" }, color = OC.Dim, fontSize = 12.sp, textAlign = TextAlign.Center) }
             return@ListScreen
         }
+        if (TT.err.isNotEmpty()) item { Text(TT.err, color = OC.Warn, fontSize = 10.sp, textAlign = TextAlign.Center) }
         val di = dayIdx.coerceIn(0, count - 1)
         val d = days.getJSONObject(di)
-        val isToday = d.getInt("d") == today
-        // Tagesleiste: bis zu 5 Tage ab der aktuellen Woche, Punkt bei Ausfall
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val from = (di - 2).coerceAtLeast(0).coerceAtMost((count - 5).coerceAtLeast(0))
-                for (k in from until minOf(count, from + 5)) {
-                    val dd = days.getJSONObject(k)
-                    val date = LocalDate.parse(dd.getInt("d").toString(), DateTimeFormatter.BASIC_ISO_DATE)
-                    val sel = k == di
-                    val hasOff = lessonsOf(dd).any { it.st != "ok" }
-                    Box(
-                        Modifier.size(30.dp).clip(CircleShape)
-                            .background(if (sel) Brush.radialGradient(listOf(Orb.Sky.c0, Orb.Sky.c1, Orb.Sky.c2)) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
-                            .clickable { dayIdx = k },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            date.format(DateTimeFormatter.ofPattern("EE", Locale.GERMAN)).take(2),
-                            color = if (sel) Orb.Sky.ink else OC.Dim, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                        )
-                        if (hasOff && !sel) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(5.dp).clip(CircleShape).background(Orb.Coral))
-                    }
-                }
-            }
-        }
-        item {
-            val date = LocalDate.parse(d.getInt("d").toString(), DateTimeFormatter.BASIC_ISO_DATE)
-            Text(
-                (if (isToday) "Heute · " else "") + date.format(DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)),
-                color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-            )
-        }
-        if (TT.err.isNotEmpty()) item { Text(TT.err, color = OC.Warn, fontSize = 10.sp, textAlign = TextAlign.Center) }
-        val ls = lessonsOf(d)
-        ls.forEach { l ->
-            val current = isToday && nowMin in l.s until l.e
-            val past = isToday && nowMin >= l.e
-            item {
-                if (current) {
-                    val p = (nowMin - l.s).toFloat() / (l.e - l.s).coerceAtLeast(1)
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                            .background(Brush.linearGradient(listOf(Color(0x6B3E8EF0), Color(0x528C6CF0))))
-                            .border(1.dp, Orb.Blue.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(l.n.ifEmpty { "•" }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(18.dp))
-                        Column(Modifier.weight(1f).padding(start = 6.dp)) {
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(l.su, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.weight(1f))
-                                Text("${l.e - nowMin}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                                Text(" min", color = Color(0xFFB7DEFF), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 3.dp))
-                            }
-                            Box(Modifier.padding(vertical = 5.dp).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x26FFFFFF))) {
-                                Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Brush.horizontalGradient(listOf(Orb.Blue, Color.White))))
-                            }
-                            Text(listOf(l.ro, mm(l.s) + " – " + mm(l.e)).filter { it.isNotBlank() }.joinToString(" · "), color = Color(0xFFB7DEFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        val date = LocalDate.parse(d.getInt("d").toString(), DateTimeFormatter.BASIC_ISO_DATE)
+
+        when (mode) {
+            0 -> {
+                val isToday = d.getInt("d") == today
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(Color(0x14FFFFFF)).clickable { if (dayIdx > 0) dayIdx-- }, contentAlignment = Alignment.Center) {
+                            Text("‹", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.padding(horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (isToday) "Heute" else date.format(DateTimeFormatter.ofPattern("EEEE", Locale.GERMAN)), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(date.format(DateTimeFormatter.ofPattern("d. MMMM", Locale.GERMAN)), color = OC.Dim, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(Color(0x14FFFFFF)).clickable { if (dayIdx < count - 1) dayIdx++ }, contentAlignment = Alignment.Center) {
+                            Text("›", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                } else {
-                    val c = chip(l.st, l.ro)
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(l.n, color = OC.Dim, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(18.dp))
-                        Box(
-                            Modifier.padding(horizontal = 6.dp).size(8.dp).clip(CircleShape)
+                }
+                val ls = lessonsOf(d)
+                val off = ls.count { it.st == "entfall" }
+                val sub = ls.count { it.st == "vertretung" }
+                if (off + sub > 0) {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (off > 0) StatusChip("$off Entfall", Orb.Coral)
+                            if (sub > 0) StatusChip("$sub Vertretung", Orb.Gold)
+                        }
+                    }
+                }
+                ls.forEachIndexed { k, l ->
+                    val current = isToday && nowMin in l.s until l.e
+                    val past = isToday && nowMin >= l.e
+                    val key = "${d.getInt("d")}-$k"
+                    val expanded = open == key
+                    item {
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
                                 .background(
-                                    when (l.st) {
-                                        "entfall" -> Orb.Coral
-                                        "vertretung" -> Orb.Gold
-                                        "raum" -> Orb.Blue
-                                        else -> if (past) Color(0xFF3A4658) else subjColor(l.su)
-                                    },
-                                ),
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                l.su, color = if (l.st == "entfall" || past) OC.Dim else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                                textDecoration = if (l.st == "entfall") TextDecoration.LineThrough else null,
-                            )
-                            Text(mm(l.s) + if (l.ro.isNotEmpty() && l.st != "raum") " · ${l.ro}" else "", color = OC.Dim, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                    if (current) Brush.linearGradient(listOf(Color(0x6B3E8EF0), Color(0x528C6CF0)))
+                                    else Brush.verticalGradient(listOf(Color(0x12FFFFFF), Color(0x05FFFFFF))),
+                                )
+                                .border(1.dp, if (current) Orb.Blue.copy(alpha = 0.6f) else Color(0x10FFFFFF), RoundedCornerShape(22.dp))
+                                .clickable(enabled = l.info.isNotBlank()) { open = if (expanded) "" else key }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.width(34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(l.n.ifEmpty { "–" }, color = if (current) Color.White else OC.Dim, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                                    Text(mm(l.s), color = if (current) Color(0xFFB7DEFF) else Color(0xFF55627A), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Box(Modifier.padding(end = 8.dp).size(4.dp, 28.dp).clip(RoundedCornerShape(2.dp)).background(stColor(l, past && !current)))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        l.su, color = if (l.st == "entfall" || (past && !current)) OC.Dim else Color.White,
+                                        fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                                        textDecoration = if (l.st == "entfall") TextDecoration.LineThrough else null,
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (l.ro.isNotEmpty()) Text(l.ro, color = if (l.st == "raum") Orb.Blue else OC.Dim, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        if (current) Text("  noch ${l.e - nowMin} min", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                }
+                                chip(l.st, l.ro)?.let { (t, c) -> if (l.st != "raum") StatusChip(t, c) }
+                                if (l.info.isNotBlank()) {
+                                    Box(
+                                        Modifier.padding(start = 4.dp).size(18.dp).clip(CircleShape).background(if (expanded) Orb.Blue else Color(0x268CCBFF)),
+                                        contentAlignment = Alignment.Center,
+                                    ) { Text("i", color = if (expanded) Orb.Sky.ink else Orb.Blue, fontSize = 11.sp, fontWeight = FontWeight.Black) }
+                                }
+                            }
+                            if (current) {
+                                val p = (nowMin - l.s).toFloat() / (l.e - l.s).coerceAtLeast(1)
+                                Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x26FFFFFF))) {
+                                    Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Brush.horizontalGradient(listOf(Orb.Blue, Color.White))))
+                                }
+                            }
+                            if (expanded) {
+                                Text(l.info, color = Color(0xFFDDE6F3), fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp))
+                            }
                         }
-                        if (c != null) StatusChip(c.first, c.second)
+                    }
+                }
+                if (ls.isEmpty()) item { Text("Kein Unterricht", color = OC.Dim, fontSize = 12.sp) }
+                if (ls.any { it.info.isNotBlank() }) item { Text("Stunden mit i antippen für den Infotext", color = Color(0xFF55627A), fontSize = 9.sp, textAlign = TextAlign.Center) }
+            }
+            1 -> {
+                // Woche Mo–Fr der gewählten Woche, Stunden als Farbfelder
+                val monday = date.with(java.time.DayOfWeek.MONDAY)
+                val week = (0 until 5).map { k ->
+                    val dd = monday.plusDays(k.toLong())
+                    val key = dd.format(DateTimeFormatter.BASIC_ISO_DATE).toInt()
+                    dd to ((0 until count).firstOrNull { days.getJSONObject(it).getInt("d") == key }?.let { lessonsOf(days.getJSONObject(it)) } ?: emptyList())
+                }
+                val slots = week.flatMap { w -> w.second.map { it.s } }.distinct().sorted()
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(26.dp).clip(CircleShape).background(Color(0x14FFFFFF)).clickable {
+                            val target = monday.minusDays(7).format(DateTimeFormatter.BASIC_ISO_DATE).toInt()
+                            (0 until count).firstOrNull { days.getJSONObject(it).getInt("d") >= target }?.let { dayIdx = it }
+                        }, contentAlignment = Alignment.Center) { Text("‹", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                        Text(
+                            "KW " + monday.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR) + " · " + monday.format(DateTimeFormatter.ofPattern("d.M.")),
+                            color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                        Box(Modifier.size(26.dp).clip(CircleShape).background(Color(0x14FFFFFF)).clickable {
+                            val target = monday.plusDays(7).format(DateTimeFormatter.BASIC_ISO_DATE).toInt()
+                            (0 until count).firstOrNull { days.getJSONObject(it).getInt("d") >= target }?.let { dayIdx = it }
+                        }, contentAlignment = Alignment.Center) { Text("›", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                    }
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            week.forEach { (dd, _) ->
+                                val isT = dd.format(DateTimeFormatter.BASIC_ISO_DATE).toInt() == today
+                                Box(Modifier.width(30.dp), contentAlignment = Alignment.Center) {
+                                    Text(dd.format(DateTimeFormatter.ofPattern("EE", Locale.GERMAN)).take(2), color = if (isT) Orb.Blue else OC.Dim, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
+                        }
+                        slots.forEach { start ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                week.forEachIndexed { wi, (dd, ls) ->
+                                    val l = ls.firstOrNull { it.s == start }
+                                    val isT = dd.format(DateTimeFormatter.BASIC_ISO_DATE).toInt() == today
+                                    val cur = isT && l != null && nowMin in l.s until l.e
+                                    Box(
+                                        Modifier.size(30.dp, 18.dp).clip(RoundedCornerShape(5.dp))
+                                            .background(if (l == null) Color(0x08FFFFFF) else stColor(l, false).copy(alpha = if (l.st == "ok") 0.32f else 0.55f))
+                                            .then(if (cur) Modifier.border(1.5.dp, Color.White, RoundedCornerShape(5.dp)) else Modifier)
+                                            .clickable(enabled = l != null) {
+                                                val key = dd.format(DateTimeFormatter.BASIC_ISO_DATE).toInt()
+                                                (0 until count).firstOrNull { days.getJSONObject(it).getInt("d") == key }?.let { dayIdx = it; mode = 0 }
+                                            },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (l != null) {
+                                            Text(
+                                                short(l.su), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                                                textDecoration = if (l.st == "entfall") TextDecoration.LineThrough else null,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        StatusChip("Entfall", Orb.Coral)
+                        StatusChip("Vertr.", Orb.Gold)
+                        StatusChip("Raum", Orb.Blue)
                     }
                 }
             }
+            else -> {
+                if (stats == null) {
+                    item { Text("Statistik wird auf dem Galaxy berechnet. Einmal „Neu laden“ antippen.", color = OC.Dim, fontSize = 11.sp, textAlign = TextAlign.Center) }
+                } else {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf("week" to "Woche", "month" to "Monat", "year" to "Jahr").forEach { (k, label) ->
+                                val o = stats.optJSONObject(k) ?: JSONObject()
+                                Column(
+                                    Modifier.width(54.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x12FFFFFF))
+                                        .border(1.dp, Color(0x10FFFFFF), RoundedCornerShape(16.dp)).padding(vertical = 7.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Text(label.uppercase(), color = OC.Dim, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                                    Text("${o.optInt("entfall")}", color = Orb.Coral, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                                    Text("${o.optInt("vertretung")}", color = Orb.Gold, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text("${o.optInt("raum")}", color = Orb.Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("● Entfall", color = Orb.Coral, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("● Vertretung", color = Orb.Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("● Raum", color = Orb.Blue, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    val y = stats.optJSONObject("year")
+                    if (y != null && y.optInt("total") > 0) {
+                        item {
+                            val ok = y.optInt("total") - y.optInt("entfall")
+                            Text(
+                                "Schuljahr: $ok von ${y.optInt("total")} Stunden fanden statt",
+                                color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                    item { SectionLabel("Wie oft du welches Fach hattest") }
+                    val subs = stats.optJSONArray("subjects")
+                    if (subs != null) {
+                        val max = (0 until subs.length()).maxOfOrNull { subs.getJSONObject(it).optInt("planned") } ?: 1
+                        for (i in 0 until subs.length()) {
+                            val o = subs.getJSONObject(i)
+                            item {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)) {
+                                    Row(verticalAlignment = Alignment.Bottom) {
+                                        Text(o.optString("su"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+                                        Text("${o.optInt("had")}×", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                    }
+                                    Box(Modifier.padding(vertical = 3.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x14FFFFFF))) {
+                                        Box(Modifier.fillMaxWidth(o.optInt("planned").toFloat() / max.coerceAtLeast(1)).height(4.dp).clip(RoundedCornerShape(2.dp)).background(subjColor(o.optString("su"))))
+                                    }
+                                    val extra = listOfNotNull(
+                                        o.optInt("entfall").takeIf { it > 0 }?.let { "$it Entfall" },
+                                        o.optInt("vertretung").takeIf { it > 0 }?.let { "$it Vertretung" },
+                                    ).joinToString(" · ")
+                                    if (extra.isNotEmpty()) Text(extra, color = OC.Dim, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                    item { Text("Seit ${stats.optString("from")} · Stand ${stats.optString("at")}", color = Color(0xFF55627A), fontSize = 9.sp, textAlign = TextAlign.Center) }
+                }
+            }
         }
-        if (ls.isEmpty()) item { Text("Kein Unterricht", color = OC.Dim, fontSize = 12.sp) }
         item { Spacer(Modifier.height(4.dp)) }
         item { Text("WebUntis · Stand $at", color = Color(0xFF3A4658), fontSize = 9.sp) }
         item { Pill("Neu laden", false) { TT.err = ""; scope.launch { PhoneLink.send(ctx, "/orbit/tt/get", "force") } } }

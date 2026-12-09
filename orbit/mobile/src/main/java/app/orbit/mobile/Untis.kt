@@ -159,6 +159,75 @@ object Untis {
 
     private fun ymd(d: LocalDate) = d.format(DateTimeFormatter.BASIC_ISO_DATE).toInt()
 
+    /**
+     * Zählt seit Schuljahresbeginn bis heute: Entfall, Vertretung, Raumänderung, gesamt,
+     * jeweils fürs Schuljahr, diesen Monat und diese Woche, dazu pro Fach, wie oft es stattfand.
+     */
+    private fun computeStats(url: String, s: Session): JSONObject {
+        val today = LocalDate.now()
+        val sy = runCatching { post(url, rpc("getCurrentSchoolyear", JSONObject()), s.cookie).first.optJSONObject("result") }.getOrNull()
+        var start = sy?.optInt("startDate", 0)?.takeIf { it > 0 }?.let { LocalDate.parse(it.toString(), DateTimeFormatter.BASIC_ISO_DATE) }
+            ?: LocalDate.of(if (today.monthValue >= 8) today.year else today.year - 1, 9, 1)
+        val syStart = start
+        val month0 = today.withDayOfMonth(1)
+        val week0 = today.with(DayOfWeek.MONDAY)
+        val nowMin = LocalDateTime.now().let { it.hour * 100 + it.minute }
+        class C { var total = 0; var entfall = 0; var vertretung = 0; var raum = 0 }
+        val year = C(); val month = C(); val week = C()
+        class S { var had = 0; var entfall = 0; var vertretung = 0; var planned = 0 }
+        val subj = sortedMapOf<String, S>()
+        val seen = HashSet<String>()
+        while (!start.isAfter(today)) {
+            val end = minOf(start.plusDays(27), today)
+            val opt = JSONObject()
+                .put("element", JSONObject().put("id", s.personId).put("type", s.personType))
+                .put("startDate", ymd(start)).put("endDate", ymd(end))
+                .put("subjectFields", JSONArray().put("name").put("longname"))
+                .put("roomFields", JSONArray().put("name"))
+                .put("teacherFields", JSONArray().put("name"))
+            val arr = post(url, rpc("getTimetable", JSONObject().put("options", opt)), s.cookie).first.optJSONArray("result") ?: JSONArray()
+            for (i in 0 until arr.length()) {
+                val pj = arr.getJSONObject(i)
+                val key = pj.optString("id") + "/" + pj.optInt("date")
+                if (!seen.add(key)) continue
+                val date = LocalDate.parse(pj.getInt("date").toString(), DateTimeFormatter.BASIC_ISO_DATE)
+                if (date.isAfter(today) || (date == today && pj.getInt("endTime") > nowMin)) continue
+                val su = pj.optJSONArray("su")?.optJSONObject(0)
+                val name = su?.optString("longname")?.ifBlank { null } ?: su?.optString("name") ?: continue
+                val code = pj.optString("code", "")
+                val te = pj.optJSONArray("te")?.optJSONObject(0)
+                val ro = pj.optJSONArray("ro")?.optJSONObject(0)
+                val ent = code == "cancelled"
+                val ver = !ent && (te?.has("orgid") == true || code == "irregular")
+                val raum = !ent && !ver && ro?.has("orgid") == true
+                for ((c, from) in listOf(year to syStart, month to month0, week to week0)) {
+                    if (date.isBefore(from)) continue
+                    c.total++
+                    if (ent) c.entfall++
+                    if (ver) c.vertretung++
+                    if (raum) c.raum++
+                }
+                val sc = subj.getOrPut(name) { S() }
+                sc.planned++
+                if (ent) sc.entfall++ else sc.had++
+                if (ver) sc.vertretung++
+            }
+            start = end.plusDays(1)
+        }
+        fun j(c: C) = JSONObject().put("total", c.total).put("entfall", c.entfall).put("vertretung", c.vertretung).put("raum", c.raum)
+        val subjects = JSONArray()
+        subj.entries.sortedByDescending { it.value.planned }.forEach { (k, v) ->
+            subjects.put(JSONObject().put("su", k).put("had", v.had).put("entfall", v.entfall).put("vertretung", v.vertretung).put("planned", v.planned))
+        }
+        return JSONObject()
+            .put("from", syStart.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")))
+            .put("year", j(year)).put("month", j(month)).put("week", j(week))
+            .put("subjects", subjects)
+            .put("at", LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM. HH:mm")))
+    }
+
+    fun stats(): JSONObject? = plan?.let { runCatching { JSONObject(it).optJSONObject("stats") }.getOrNull() }?.takeIf { it.has("year") }
+
     /** Holt den Plan. Liefert null oder einen Fehlertext. Läuft im Hintergrund. */
     fun fetch(ctx: Context): String? = try {
         val s = login(ctx)
@@ -179,6 +248,13 @@ object Untis {
         val (tj, _) = post(url, rpc("getTimetable", JSONObject().put("options", opt)), s.cookie)
         val periods = tj.getJSONArray("result")
         val grid = runCatching { post(url, rpc("getTimegridUnits", JSONObject()), s.cookie).first.getJSONArray("result") }.getOrNull()
+        // Statistik übers Schuljahr: höchstens alle 6 Stunden neu, sonst gespeicherte nehmen
+        val statsAge = System.currentTimeMillis() - p(ctx).getLong("statsAt", 0L)
+        if (statsAge > 6 * 3600_000L || p(ctx).getString("stats", null) == null) {
+            runCatching { computeStats(url, s) }.getOrNull()?.let {
+                p(ctx).edit().putString("stats", it.toString()).putLong("statsAt", System.currentTimeMillis()).apply()
+            }
+        }
         runCatching { post(url, rpc("logout", JSONObject()), s.cookie) }
         val names = mutableMapOf<Int, String>()
         if (grid != null && grid.length() > 0) {
@@ -221,7 +297,9 @@ object Untis {
         }
         val out = JSONObject()
             .put("at", LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM. HH:mm")))
-            .put("days", days).toString()
+            .put("days", days)
+            .put("stats", p(ctx).getString("stats", null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject())
+            .toString()
         plan = out
         fetchedAt = System.currentTimeMillis()
         p(ctx).edit().putString("plan", out).putLong("at", fetchedAt).apply()

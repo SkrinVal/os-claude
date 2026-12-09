@@ -139,6 +139,33 @@ fun UntisSheet() {
     }
     if (msg.isNotEmpty()) Text(msg, color = Color(0xFF8A8A8A), fontSize = 12.sp)
 
+    Untis.stats()?.let { st ->
+        Text("STATISTIK SEIT " + st.optString("from"), color = Color(0xFF8A8A8A), fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("week" to "Woche", "month" to "Monat", "year" to "Schuljahr").forEach { (k, label) ->
+                val o = st.optJSONObject(k) ?: JSONObject()
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Color(0xFF141414)).padding(10.dp)) {
+                    Text(label, color = Color(0xFF8A8A8A), fontSize = 11.sp)
+                    Text("${o.optInt("entfall")}", color = statusColor("entfall"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("Entfall", color = Color(0xFF8A8A8A), fontSize = 10.sp)
+                    Text("${o.optInt("vertretung")}", color = statusColor("vertretung"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("Vertretung", color = Color(0xFF8A8A8A), fontSize = 10.sp)
+                }
+            }
+        }
+        val subs = st.optJSONArray("subjects")
+        if (subs != null) {
+            for (i in 0 until minOf(subs.length(), 14)) {
+                val o = subs.getJSONObject(i)
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Text(o.optString("su"), color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text("${o.optInt("had")}×", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("  ${o.optInt("entfall")} Entfall", color = Color(0xFF8A8A8A), fontSize = 12.sp)
+                }
+            }
+        }
+    }
+
     val plan = Untis.plan
     if (plan != null) {
         val days = JSONObject(plan).getJSONArray("days")
