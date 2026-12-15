@@ -44,6 +44,23 @@ object Updater {
 
     fun canInstall(ctx: Context) = ctx.packageManager.canRequestPackageInstalls()
 
+    /** Kopiert mit Prozentanzeige in [status]. */
+    private fun copyWithProgress(inp: java.io.InputStream, out: java.io.OutputStream, total: Long, label: String) {
+        val buf = ByteArray(64 * 1024)
+        var done = 0L
+        var last = -1
+        while (true) {
+            val n = inp.read(buf)
+            if (n < 0) break
+            out.write(buf, 0, n)
+            done += n
+            if (total > 0) {
+                val pct = (done * 100 / total).toInt()
+                if (pct != last) { last = pct; status = "$label $pct % (${total / 1_000_000} MB)" }
+            }
+        }
+    }
+
     private fun download(url: String, dest: File) {
         var u = URL(url)
         repeat(5) {
@@ -59,7 +76,8 @@ object Updater {
                 return@repeat
             }
             if (code != 200) error("Download: $code")
-            c.inputStream.use { inp -> dest.outputStream().use { inp.copyTo(it) } }
+            val len = c.contentLengthLong
+            c.inputStream.use { inp -> dest.outputStream().use { copyWithProgress(inp, it, len, "Lade …") } }
             c.disconnect()
             return
         }
@@ -76,7 +94,8 @@ object Updater {
             latestName = j.optString("name")
             ctx.getSharedPreferences("update", Context.MODE_PRIVATE).edit().putInt("latest", latest).putString("name", latestName).apply()
             if (notify && anyUpdate(ctx)) showNote(ctx)
-            status = if (anyUpdate(ctx)) "Version $latestName bereit" else "Aktuell ($latestName)"
+            // Während eines Updates bleibt der Fortschritt stehen.
+            if (!busy) status = if (anyUpdate(ctx)) "Version $latestName bereit" else "Aktuell ($latestName)"
             true
         } catch (e: Exception) {
             status = "Prüfung fehlgeschlagen: " + (e.message ?: "")
@@ -147,7 +166,7 @@ object Updater {
         val out = Tasks.await(cc.getOutputStream(ch))
         out.use { o ->
             java.io.DataOutputStream(o).writeLong(f.length())
-            f.inputStream().use { it.copyTo(o, 64 * 1024) }
+            f.inputStream().use { copyWithProgress(it, o, f.length(), "Sende an die Uhr …") }
             o.flush()
         }
     }
