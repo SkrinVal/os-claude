@@ -42,6 +42,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // Native Bibliotheken gepackt ablegen: Die Browser-Engine ist sonst ein Vielfaches größer.
+    packaging { jniLibs { useLegacyPackaging = true } }
     lint {
         abortOnError = false
         checkReleaseBuilds = false
