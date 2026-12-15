@@ -9,17 +9,6 @@ if not exist %ADB% (
   powershell -NoProfile -Command "Invoke-WebRequest https://dl.google.com/android/repository/platform-tools-latest-windows.zip -OutFile pt.zip; Expand-Archive pt.zip -DestinationPath . -Force; Remove-Item pt.zip"
 )
 
-rem Neueste orbit-uhr*.apk suchen: erst in Downloads, dann in diesem Ordner.
-set APK=
-for /f "delims=" %%f in ('dir /b /o-d "%USERPROFILE%\Downloads\orbit-uhr*.apk" 2^>nul') do if not defined APK set "APK=%USERPROFILE%\Downloads\%%f"
-if not defined APK for /f "delims=" %%f in ('dir /b /o-d "orbit-uhr*.apk" 2^>nul') do if not defined APK set "APK=%%f"
-if not defined APK (
-  echo Keine orbit-uhr.apk gefunden. Bitte in Downloads speichern.
-  pause
-  exit /b
-)
-echo Datei: %APK%
-
 echo.
 echo Auf der Uhr muss "Kabelloses Debugging" an sein.
 echo Suche die Uhr im WLAN ...
@@ -44,6 +33,28 @@ if not defined DEV (
 )
 
 echo Uhr gefunden: %DEV%
+
+rem Passende Uhr-App fuer den Prozessor der Uhr direkt laden.
+set BASE=https://github.com/SkrinVal/os-claude/releases/download/orbit-latest/
+set ABI=
+for /f "delims=" %%a in ('%ADB% -s %DEV% shell getprop ro.product.cpu.abi') do if not defined ABI set "ABI=%%a"
+echo Prozessor der Uhr: %ABI%
+set FILE=orbit-uhr.apk
+if "%ABI%"=="arm64-v8a" set FILE=orbit-uhr-arm64-v8a.apk
+if "%ABI%"=="armeabi-v7a" set FILE=orbit-uhr-armeabi-v7a.apk
+set APK=
+echo Lade %FILE% ...
+curl -L --fail -o orbit-uhr-neu.apk %BASE%%FILE% && set "APK=orbit-uhr-neu.apk" || del orbit-uhr-neu.apk 2>nul
+
+rem Ohne Internet: neueste orbit-uhr*.apk aus Downloads oder diesem Ordner nehmen.
+if not defined APK for /f "delims=" %%f in ('dir /b /o-d "%USERPROFILE%\Downloads\orbit-uhr*.apk" 2^>nul') do if not defined APK set "APK=%USERPROFILE%\Downloads\%%f"
+if not defined APK for /f "delims=" %%f in ('dir /b /o-d "orbit-uhr*.apk" 2^>nul') do if not defined APK set "APK=%%f"
+if not defined APK (
+  echo Keine Uhr-App gefunden.
+  pause
+  exit /b
+)
+echo Datei: %APK%
 echo Installiere ...
 %ADB% -s %DEV% install -r "%APK%"
 if errorlevel 1 (
