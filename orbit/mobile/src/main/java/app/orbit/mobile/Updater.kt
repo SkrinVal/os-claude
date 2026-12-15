@@ -99,6 +99,16 @@ object Updater {
         val app = ctx.applicationContext
         Thread {
             try {
+                // Uhr-Version frisch abfragen. Ohne Antwort würde die Uhr sonst still übersprungen.
+                status = "Frage die Uhr …"
+                runCatching {
+                    Tasks.await(Wearable.getNodeClient(app).connectedNodes).forEach {
+                        Tasks.await(Wearable.getMessageClient(app).sendMessage(it.id, "/orbit/watch/get", ByteArray(0)))
+                    }
+                }
+                var waited = 0
+                while (waited < 8000 && WatchInfo.version == 0) { Thread.sleep(250); waited += 250 }
+                val watchUnknown = WatchInfo.version == 0
                 if (watchBehind()) {
                     status = "Lade Uhr-App …"
                     val wf = File(app.cacheDir, "orbit-uhr.apk")
@@ -119,7 +129,8 @@ object Updater {
                     status = "Installiere Handy-App …"
                     install(app, pf)
                 }
-                if (!watchBehind() && !phoneBehind(app)) status = "Alles aktuell"
+                if (watchUnknown) status = "Uhr antwortet nicht. Orbit auf der Uhr öffnen, dann nochmal tippen."
+                else if (!watchBehind() && !phoneBehind(app)) status = "Alles aktuell"
             } catch (e: Exception) {
                 status = "Update fehlgeschlagen: " + (e.message ?: e.javaClass.simpleName)
             } finally {
