@@ -58,6 +58,7 @@ fun OrbitApp(route: String? = null) {
         composable("mirror") { MirrorScreen() }
         composable("plan") { TimetableScreen() }
         composable("now") { NowScreen() }
+        composable("redox") { RedoxScreen() }
         composable("vibe") { VibeScreen() }
         composable("g_orbit") { OrbitGameScreen() }
         composable("g_shield") { ShieldGameScreen() }

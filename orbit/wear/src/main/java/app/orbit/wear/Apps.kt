@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.filled.BubbleChart
+import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -150,6 +151,7 @@ val FEATURES = listOf(
     Feature("teams", "Gruppen auslosen", Icons.Filled.Groups, 1, Color(0xFFFFC24A), "gruppen zufall klasse auslosen"),
     Feature("mathq", "Kopfrechnen", Icons.Filled.Quiz, 2, Color(0xFF9BE15D), "quiz rechnen üben kopfrechnen"),
     Feature("capitals", "Hauptstädte", Icons.Filled.Flag, 2, Color(0xFF9BE15D), "quiz länder erdkunde hauptstadt"),
+    Feature("redox", "Redox", Icons.Filled.ElectricBolt, 2, Color(0xFF9BE15D), "redox chemie oxidation reduktion elektrolyse lernkarten karten redoxreihe"),
     Feature("lconj", "Konjugation", Icons.Filled.Translate, 5, Color(0xFFFF9B7A), "latein konjugation verb zeit"),
     Feature("ldecl", "Deklination", Icons.Filled.TableRows, 5, Color(0xFFFF9B7A), "latein deklination nomen fall"),
     Feature("lpron", "Pronomen", Icons.Filled.Person, 5, Color(0xFFFF9B7A), "latein pronomen is hic ille qui"),
@@ -207,6 +209,7 @@ fun subFor(route: String): String = when (route) {
     "mirror" -> "Sehen und antippen"
     "plan" -> "WebUntis mit Entfall und Vertretung"
     "now" -> "Laufende Stunde, Restminuten"
+    "redox" -> "7 Lernkarten zum Wischen"
     "vibe" -> "Dauerhaft, 10 Stufen, 4 Muster"
     "g_orbit", "g_shield", "g_hop", "g_tilt", "g_wheel" -> (appCtx?.let { Scores.best(it, route.removePrefix("g_")) } ?: 0).let { if (it > 0) "Rekord $it" else "Neues Spiel" }
     "units" -> "Länge, Masse, Temperatur …"
