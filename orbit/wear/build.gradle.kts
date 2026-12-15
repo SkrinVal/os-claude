@@ -14,8 +14,6 @@ android {
         targetSdk = 35
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
         versionName = "0.5." + (System.getenv("GITHUB_RUN_NUMBER") ?: "lokal")
-        // Nur Uhr-Prozessoren, sonst wird die Browser-Engine unnötig groß.
-        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
     // Fester Schlüssel aus dem GitHub-Geheimnis ORBIT_KEYSTORE, damit Updates ohne Neuinstallation gehen.
     val ks = System.getenv("ORBIT_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
@@ -44,6 +42,15 @@ android {
     buildFeatures { compose = true }
     // Native Bibliotheken gepackt ablegen: Die Browser-Engine ist sonst ein Vielfaches größer.
     packaging { jniLibs { useLegacyPackaging = true } }
+    // Eine Uhr-App pro Prozessortyp, das Handy schickt nur die passende. Dazu eine für beide.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a")
+            isUniversalApk = true
+        }
+    }
     lint {
         abortOnError = false
         checkReleaseBuilds = false

@@ -102,7 +102,12 @@ object Updater {
                 if (watchBehind()) {
                     status = "Lade Uhr-App …"
                     val wf = File(app.cacheDir, "orbit-uhr.apk")
-                    download(BASE + "orbit-uhr.apk", wf)
+                    // Nur die Fassung für den Prozessor der Uhr, sonst die große für beide.
+                    val name = when (WatchInfo.abi) {
+                        "arm64-v8a", "armeabi-v7a" -> "orbit-uhr-${WatchInfo.abi}.apk"
+                        else -> "orbit-uhr.apk"
+                    }
+                    download(BASE + name, wf)
                     status = "Sende an die Uhr …"
                     sendToWatch(app, wf)
                     status = "Uhr installiert gerade. Auf der Uhr ggf. bestätigen."

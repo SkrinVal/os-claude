@@ -101,6 +101,7 @@ class PhoneListener : WearableListenerService() {
                 WatchInfo.pct = p.getOrNull(0)?.toIntOrNull() ?: -1
                 WatchInfo.charging = p.getOrNull(1) == "1"
                 p.getOrNull(2)?.toIntOrNull()?.let { WatchInfo.version = it }
+                p.getOrNull(3)?.takeIf { it.isNotBlank() }?.let { WatchInfo.abi = it }
             }
         }
     }

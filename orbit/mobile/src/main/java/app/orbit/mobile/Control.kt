@@ -212,6 +212,8 @@ object WatchInfo {
     var pct by mutableIntStateOf(-1)
     var charging by mutableStateOf(false)
     var version by mutableIntStateOf(0)
+    /** Prozessortyp der Uhr, z. B. arm64-v8a. Leer bei alten Uhr-Versionen. */
+    var abi = ""
 }
 
 /** Schickt den aktuellen Handy-Zustand an alle verbundenen Uhren. */
