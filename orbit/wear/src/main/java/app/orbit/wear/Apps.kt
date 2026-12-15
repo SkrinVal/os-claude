@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.filled.BubbleChart
 import androidx.compose.material.icons.filled.ElectricBolt
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -134,6 +135,7 @@ data class Feature(
 )
 
 val FEATURES = listOf(
+    Feature("claude", "Claude", Icons.Filled.Forum, 0, Color(0xFFEDEBE6), "claude ki chat fragen code claude code sitzung programmieren"),
     Feature("camera", "Kamera", Icons.Filled.PhotoCamera, 0, Color(0xFFFF5A1F), "foto bild zoom auslöser selfie fernauslöser"),
     Feature("control", "Galaxy steuern", Icons.Filled.Tune, 0, Color(0xFFFF5A1F), "taschenlampe licht lautlos nicht stören musik lautstärke klingelton schulmodus"),
     Feature("battery", "Handy-Akku", Icons.Filled.BatteryFull, 0, Color(0xFFFF5A1F), "akku laden prozent batterie"),
@@ -210,6 +212,7 @@ fun subFor(route: String): String = when (route) {
     "plan" -> "WebUntis mit Entfall und Vertretung"
     "now" -> "Laufende Stunde, Restminuten"
     "redox" -> "7 Lernkarten zum Wischen"
+    "claude" -> "Chat und Code über claude.ai"
     "vibe" -> "Dauerhaft, 10 Stufen, 4 Muster"
     "g_orbit", "g_shield", "g_hop", "g_tilt", "g_wheel" -> (appCtx?.let { Scores.best(it, route.removePrefix("g_")) } ?: 0).let { if (it > 0) "Rekord $it" else "Neues Spiel" }
     "units" -> "Länge, Masse, Temperatur …"

@@ -14,6 +14,8 @@ android {
         targetSdk = 35
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
         versionName = "0.5." + (System.getenv("GITHUB_RUN_NUMBER") ?: "lokal")
+        // Nur Uhr-Prozessoren, sonst wird die Browser-Engine unnötig groß.
+        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
     // Fester Schlüssel aus dem GitHub-Geheimnis ORBIT_KEYSTORE, damit Updates ohne Neuinstallation gehen.
     val ks = System.getenv("ORBIT_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
@@ -67,4 +69,5 @@ dependencies {
     implementation("androidx.wear.protolayout:protolayout:1.2.1")
     implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1")
     implementation("com.google.guava:guava:33.3.1-android")
+    implementation("org.mozilla.geckoview:geckoview:152.0.20260713164047")
 }

@@ -59,6 +59,9 @@ fun OrbitApp(route: String? = null) {
         composable("plan") { TimetableScreen() }
         composable("now") { NowScreen() }
         composable("redox") { RedoxScreen() }
+        composable("claude") { ClaudeScreen(open) }
+        composable("claude_chat") { ClaudeWebScreen("chat") }
+        composable("claude_code") { ClaudeWebScreen("code") }
         composable("vibe") { VibeScreen() }
         composable("g_orbit") { OrbitGameScreen() }
         composable("g_shield") { ShieldGameScreen() }

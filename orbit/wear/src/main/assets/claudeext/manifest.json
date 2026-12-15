@@ -1,0 +1,11 @@
+{
+  "manifest_version": 2,
+  "name": "Orbit Claude",
+  "version": "1.0",
+  "description": "Diktierten Text in claude.ai einfügen und melden, wenn eine Antwort fertig ist.",
+  "browser_specific_settings": { "gecko": { "id": "claude@orbit.app" } },
+  "content_scripts": [
+    { "matches": ["https://claude.ai/*"], "js": ["content.js"], "css": ["round.css"], "run_at": "document_idle" }
+  ],
+  "permissions": ["nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons"]
+}
