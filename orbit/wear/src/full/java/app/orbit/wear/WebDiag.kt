@@ -38,7 +38,13 @@ class WebState {
     var slow by mutableStateOf(false)
 }
 
-private fun errText(e: WebRequestError): String = when (e.category) {
+private fun errText(e: WebRequestError): String = when {
+    e.code == WebRequestError.ERROR_SECURITY_SSL -> "Sichere Verbindung fehlgeschlagen"
+    e.code == WebRequestError.ERROR_SECURITY_BAD_CERT -> "Zertifikat ungültig, Uhrzeit prüfen"
+    else -> errCat(e)
+} + " (Code ${e.code})"
+
+private fun errCat(e: WebRequestError): String = when (e.category) {
     WebRequestError.ERROR_CATEGORY_NETWORK -> "Keine Verbindung zum Internet"
     WebRequestError.ERROR_CATEGORY_SECURITY -> "Sicherheitsfehler (Zertifikat)"
     WebRequestError.ERROR_CATEGORY_URI -> "Adresse nicht gefunden"
@@ -46,7 +52,7 @@ private fun errText(e: WebRequestError): String = when (e.category) {
     WebRequestError.ERROR_CATEGORY_PROXY -> "Proxy-Fehler"
     WebRequestError.ERROR_CATEGORY_SAFEBROWSING -> "Seite gesperrt"
     else -> "Ladefehler"
-} + " (Code ${e.code})"
+}
 
 /** Hängt Fortschritt, Ladefehler und Abstürze an die Seite. */
 @Composable
@@ -60,7 +66,7 @@ fun rememberWebState(ctx: Context, session: GeckoSession): WebState {
         }
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {
             override fun onLoadError(s: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
-                st.error = errText(error)
+                st.error = errText(error) + (uri?.let { "\n" + (android.net.Uri.parse(it).host ?: "") } ?: "")
                 st.loading = false
                 return null
             }
