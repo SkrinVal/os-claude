@@ -36,6 +36,40 @@ class WebState {
     var pct by mutableIntStateOf(0)
     var error by mutableStateOf("")
     var slow by mutableStateOf(false)
+    var host = ""
+    var test by mutableStateOf("")
+}
+
+/** Prüft das Netz der Uhr ohne Browser-Engine: Verbindungsart, Uhrzeit, Namensauflösung, HTTPS. */
+fun netTest(ctx: Context, hosts: List<String>, out: (String) -> Unit) {
+    Thread {
+        val sb = StringBuilder()
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        val via = when {
+            caps == null -> "kein Netz"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "WLAN"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_BLUETOOTH) -> "Bluetooth (Handy)"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobilfunk"
+            else -> "anderes Netz"
+        }
+        sb.append("Netz: ").append(via).append('\n')
+        sb.append("Uhrzeit: ").append(java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))).append('\n')
+        out(sb.toString() + "prüft …")
+        for (h in hosts.distinct().filter { it.isNotBlank() }) {
+            val dns = runCatching { java.net.InetAddress.getAllByName(h).size }.fold({ "ok" }, { "Fehler" })
+            val https = runCatching {
+                val c = java.net.URL("https://$h/").openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 8000; c.readTimeout = 8000; c.instanceFollowRedirects = false
+                c.setRequestProperty("User-Agent", "Orbit")
+                val code = c.responseCode
+                c.disconnect()
+                "HTTP $code"
+            }.getOrElse { it.javaClass.simpleName }
+            sb.append(h).append(": DNS ").append(dns).append(", ").append(https).append('\n')
+            out(sb.toString())
+        }
+    }.start()
 }
 
 private fun errText(e: WebRequestError): String = when {
@@ -60,13 +94,17 @@ fun rememberWebState(ctx: Context, session: GeckoSession): WebState {
     val st = remember { WebState() }
     DisposableEffect(session) {
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
-            override fun onPageStart(s: GeckoSession, u: String) { st.loading = true; st.error = ""; st.pct = 0 }
+            override fun onPageStart(s: GeckoSession, u: String) {
+                st.loading = true; st.error = ""; st.pct = 0; st.test = ""
+                android.net.Uri.parse(u).host?.let { st.host = it }
+            }
             override fun onPageStop(s: GeckoSession, success: Boolean) { st.loading = false }
             override fun onProgressChange(s: GeckoSession, progress: Int) { st.pct = progress }
         }
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {
             override fun onLoadError(s: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
-                st.error = errText(error) + (uri?.let { "\n" + (android.net.Uri.parse(it).host ?: "") } ?: "")
+                uri?.let { android.net.Uri.parse(it).host }?.let { st.host = it }
+                st.error = errText(error) + if (st.host.isNotEmpty()) "\n" + st.host else ""
                 st.loading = false
                 return null
             }
@@ -98,6 +136,7 @@ fun reloadWeb(ctx: Context, key: String, url: String) {
 /** Ladeanzeige oder Fehler mit Knopf zum Neuladen. */
 @Composable
 fun WebStatus(st: WebState, onReload: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     if (!st.loading && st.error.isEmpty()) return
     Column(
         Modifier.fillMaxSize().padding(28.dp),
@@ -121,6 +160,19 @@ fun WebStatus(st: WebState, onReload: () -> Unit) {
                     .clickable(onClick = onReload).padding(horizontal = 18.dp, vertical = 9.dp),
                 color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             )
+        }
+        if (st.error.isNotEmpty()) {
+            if (st.test.isEmpty()) {
+                Text(
+                    "Netz testen",
+                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFF2A2926))
+                        .clickable { netTest(ctx, listOf(st.host, "claude.ai", "www.google.com")) { st.test = it } }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    color = Color(0xFFEDEBE6), fontSize = 13.sp,
+                )
+            } else {
+                Text(st.test, color = Color(0xFFEDEBE6), fontSize = 10.sp, textAlign = TextAlign.Center, lineHeight = 13.sp)
+            }
         }
     }
 }
