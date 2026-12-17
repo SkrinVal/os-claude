@@ -214,6 +214,8 @@ object WatchInfo {
     var version by mutableIntStateOf(0)
     /** Prozessortyp der Uhr, z. B. arm64-v8a. Leer bei alten Uhr-Versionen. */
     var abi = ""
+    /** Uhr hat nur die Zwischenversion und lädt die volle selbst nach. */
+    var lite = false
 }
 
 /** Schickt den aktuellen Handy-Zustand an alle verbundenen Uhren. */

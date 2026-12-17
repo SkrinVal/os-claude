@@ -39,7 +39,7 @@ object Updater {
     fun ownName(ctx: Context): String = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
 
     fun phoneBehind(ctx: Context) = latest > ownCode(ctx)
-    fun watchBehind() = latest > 0 && WatchInfo.version in 1 until latest
+    fun watchBehind() = latest > 0 && (WatchInfo.version in 1 until latest || WatchInfo.lite)
     fun anyUpdate(ctx: Context) = phoneBehind(ctx) || watchBehind()
 
     fun canInstall(ctx: Context) = ctx.packageManager.canRequestPackageInstalls()
@@ -129,17 +129,21 @@ object Updater {
                 while (waited < 8000 && WatchInfo.version == 0) { Thread.sleep(250); waited += 250 }
                 val watchUnknown = WatchInfo.version == 0
                 if (watchBehind()) {
-                    status = "Lade Uhr-App …"
-                    val wf = File(app.cacheDir, "orbit-uhr.apk")
-                    // Nur die Fassung für den Prozessor der Uhr, sonst die große für beide.
-                    val name = when (WatchInfo.abi) {
-                        "arm64-v8a", "armeabi-v7a" -> "orbit-uhr-${WatchInfo.abi}.apk"
-                        else -> "orbit-uhr.apk"
+                    if (WatchInfo.abi.isNotBlank()) {
+                        // Neue Uhr-Versionen laden selbst, passend zum Prozessor, über WLAN.
+                        Tasks.await(Wearable.getNodeClient(app).connectedNodes).forEach {
+                            Tasks.await(Wearable.getMessageClient(app).sendMessage(it.id, "/orbit/update/self", ByteArray(0)))
+                        }
+                        status = "Uhr lädt das Update selbst …"
+                    } else {
+                        // Alte Uhr-Version: kleine Zwischenversion schicken, die lädt den Rest selbst.
+                        status = "Lade Uhr-App …"
+                        val wf = File(app.cacheDir, "orbit-uhr.apk")
+                        download(BASE + "orbit-uhr.apk", wf)
+                        status = "Sende an die Uhr …"
+                        sendToWatch(app, wf)
+                        status = "Uhr installiert gerade und lädt danach den Rest über WLAN."
                     }
-                    download(BASE + name, wf)
-                    status = "Sende an die Uhr …"
-                    sendToWatch(app, wf)
-                    status = "Uhr installiert gerade. Auf der Uhr ggf. bestätigen."
                 }
                 if (phoneBehind(app)) {
                     status = "Lade Handy-App …"

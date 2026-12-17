@@ -40,6 +40,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // full: mit Browser-Engine für Claude. lite: klein, nur zum Nachladen der vollen Fassung über WLAN.
+    flavorDimensions += "engine"
+    productFlavors {
+        create("full") { dimension = "engine" }
+        create("lite") { dimension = "engine" }
+    }
     // Native Bibliotheken gepackt ablegen: Die Browser-Engine ist sonst ein Vielfaches größer.
     packaging { jniLibs { useLegacyPackaging = true } }
     // Eine Uhr-App pro Prozessortyp, das Handy schickt nur die passende. Dazu eine für beide.
@@ -78,5 +84,5 @@ dependencies {
     implementation("androidx.wear.protolayout:protolayout:1.2.1")
     implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1")
     implementation("com.google.guava:guava:33.3.1-android")
-    implementation("org.mozilla.geckoview:geckoview:152.0.20260713164047")
+    "fullImplementation"("org.mozilla.geckoview:geckoview:152.0.20260713164047")
 }
