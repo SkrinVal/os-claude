@@ -1,0 +1,120 @@
+package app.orbit.wear
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material3.Text
+import kotlinx.coroutines.delay
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.WebRequestError
+
+/** Zustand einer Browser-Seite, damit auf der Uhr sichtbar ist, warum etwas nicht lädt. */
+class WebState {
+    var loading by mutableStateOf(true)
+    var pct by mutableIntStateOf(0)
+    var error by mutableStateOf("")
+    var slow by mutableStateOf(false)
+}
+
+private fun errText(e: WebRequestError): String = when (e.category) {
+    WebRequestError.ERROR_CATEGORY_NETWORK -> "Keine Verbindung zum Internet"
+    WebRequestError.ERROR_CATEGORY_SECURITY -> "Sicherheitsfehler (Zertifikat)"
+    WebRequestError.ERROR_CATEGORY_URI -> "Adresse nicht gefunden"
+    WebRequestError.ERROR_CATEGORY_CONTENT -> "Seite nicht lesbar"
+    WebRequestError.ERROR_CATEGORY_PROXY -> "Proxy-Fehler"
+    WebRequestError.ERROR_CATEGORY_SAFEBROWSING -> "Seite gesperrt"
+    else -> "Ladefehler"
+} + " (Code ${e.code})"
+
+/** Hängt Fortschritt, Ladefehler und Abstürze an die Seite. */
+@Composable
+fun rememberWebState(ctx: Context, session: GeckoSession): WebState {
+    val st = remember { WebState() }
+    DisposableEffect(session) {
+        session.progressDelegate = object : GeckoSession.ProgressDelegate {
+            override fun onPageStart(s: GeckoSession, u: String) { st.loading = true; st.error = ""; st.pct = 0 }
+            override fun onPageStop(s: GeckoSession, success: Boolean) { st.loading = false }
+            override fun onProgressChange(s: GeckoSession, progress: Int) { st.pct = progress }
+        }
+        session.navigationDelegate = object : GeckoSession.NavigationDelegate {
+            override fun onLoadError(s: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
+                st.error = errText(error)
+                st.loading = false
+                return null
+            }
+        }
+        session.contentDelegate = object : GeckoSession.ContentDelegate {
+            override fun onCrash(s: GeckoSession) { st.error = "Browser abgestürzt"; st.loading = false }
+            override fun onKill(s: GeckoSession) { st.error = "Browser wegen Speicher beendet"; st.loading = false }
+        }
+        onDispose {
+            session.progressDelegate = null
+            session.navigationDelegate = null
+            session.contentDelegate = null
+        }
+    }
+    LaunchedEffect(st.loading) {
+        st.slow = false
+        if (st.loading) { delay(25_000); if (st.loading) st.slow = true }
+    }
+    return st
+}
+
+/** Neu laden, auch nach einem Absturz. */
+fun reloadWeb(ctx: Context, key: String, url: String) {
+    val s = Gecko.sessions[key] ?: return
+    if (!s.isOpen) s.open(Gecko.rt(ctx))
+    s.loadUri(url)
+}
+
+/** Ladeanzeige oder Fehler mit Knopf zum Neuladen. */
+@Composable
+fun WebStatus(st: WebState, onReload: () -> Unit) {
+    if (!st.loading && st.error.isEmpty()) return
+    Column(
+        Modifier.fillMaxSize().padding(28.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val msg = when {
+            st.error.isNotEmpty() -> st.error
+            st.slow -> "Lädt sehr lange … ${st.pct} %"
+            else -> "Lädt … ${st.pct} %"
+        }
+        Text(
+            msg, color = if (st.error.isNotEmpty()) Color(0xFFFFC24A) else Color(0xFF8A8780),
+            fontSize = 13.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xCC000000)).padding(8.dp),
+        )
+        if (st.error.isNotEmpty() || st.slow) {
+            Text(
+                "Neu laden",
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFFEDEBE6))
+                    .clickable(onClick = onReload).padding(horizontal = 18.dp, vertical = 9.dp),
+                color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}

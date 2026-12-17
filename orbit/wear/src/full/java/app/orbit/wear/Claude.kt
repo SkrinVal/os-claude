@@ -219,15 +219,11 @@ fun ClaudeWebScreen(mode: String) {
     KeepScreenOn()
     val url = if (mode == "code") "https://claude.ai/code" else "https://claude.ai/new"
     val session = remember { Gecko.session(ctx, mode, url) }
-    var loading by remember { mutableStateOf(true) }
+    val web = rememberWebState(ctx, session)
     var hasText by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
 
     DisposableEffect(session) {
-        session.progressDelegate = object : GeckoSession.ProgressDelegate {
-            override fun onPageStart(s: GeckoSession, u: String) { loading = true }
-            override fun onPageStop(s: GeckoSession, success: Boolean) { loading = false }
-        }
         Gecko.onMsg = { key, m ->
             if (key == mode) when (m.optString("type")) {
                 "ready" -> Gecko.pending?.let { t ->
@@ -241,7 +237,6 @@ fun ClaudeWebScreen(mode: String) {
         }
         onDispose {
             Gecko.onMsg = null
-            session.progressDelegate = null
         }
     }
     // Falls die Seite schon offen war: diktierten Text direkt einfügen.
@@ -287,13 +282,7 @@ fun ClaudeWebScreen(mode: String) {
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp),
             color = CG, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp,
         )
-        if (loading) {
-            Text(
-                "Lädt …",
-                modifier = Modifier.align(Alignment.Center),
-                color = CG, fontSize = 13.sp,
-            )
-        }
+        WebStatus(web) { reloadWeb(ctx, mode, url) }
         if (note.isNotEmpty()) {
             Text(
                 note,

@@ -32,15 +32,9 @@ import org.mozilla.geckoview.ScreenLength
 fun TikTokScreen() {
     val ctx = LocalContext.current
     KeepScreenOn()
-    val session = remember { Gecko.session(ctx, "tiktok", "https://www.tiktok.com/foryou") }
-    var loading by remember { mutableStateOf(true) }
-    DisposableEffect(session) {
-        session.progressDelegate = object : GeckoSession.ProgressDelegate {
-            override fun onPageStart(s: GeckoSession, u: String) { loading = true }
-            override fun onPageStop(s: GeckoSession, success: Boolean) { loading = false }
-        }
-        onDispose { session.progressDelegate = null }
-    }
+    val url = "https://www.tiktok.com/foryou"
+    val session = remember { Gecko.session(ctx, "tiktok", url) }
+    val web = rememberWebState(ctx, session)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
             modifier = Modifier.fillMaxSize().clip(CircleShape),
@@ -65,8 +59,6 @@ fun TikTokScreen() {
             },
             onRelease = { it.releaseSession() },
         )
-        if (loading) {
-            Text("Lädt …", modifier = Modifier.align(Alignment.Center), color = Color(0xFF8A8780), fontSize = 13.sp)
-        }
+        WebStatus(web) { reloadWeb(ctx, "tiktok", url) }
     }
 }
