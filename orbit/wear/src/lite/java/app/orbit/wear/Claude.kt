@@ -27,7 +27,13 @@ import androidx.wear.compose.material3.Text
 fun ClaudeScreen(open: (String) -> Unit) = ClaudeWebScreen("chat")
 
 @Composable
-fun ClaudeWebScreen(mode: String) {
+fun TikTokScreen() = LiteWait("TikTok wird nachgeladen")
+
+@Composable
+fun ClaudeWebScreen(mode: String) = LiteWait("Claude wird nachgeladen")
+
+@Composable
+private fun LiteWait(title: String) {
     val ctx = LocalContext.current
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         CurvedTime()
@@ -36,7 +42,7 @@ fun ClaudeWebScreen(mode: String) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Claude wird nachgeladen", color = Color(0xFFEDEBE6), fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(title, color = Color(0xFFEDEBE6), fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Text(SelfUpdate.state.ifEmpty { "Uhr im WLAN lassen" }, color = Color(0xFF8A8780), fontSize = 12.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
